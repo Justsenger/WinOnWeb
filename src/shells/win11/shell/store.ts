@@ -14,6 +14,11 @@ import type {
 
 export interface ShellState {
   theme: ThemeMode;
+  accentId: string;
+  wallpaperId: string;
+  customWallpaper: string | null;
+  micaEnabled: boolean;
+  muted: boolean;
   iconSize: DesktopIconSize;
   sortMode: DesktopSortMode;
   autoArrange: boolean;
@@ -39,6 +44,10 @@ const STORAGE_KEY = 'state:v3';
 
 interface PersistedPrefs {
   theme: ThemeMode;
+  accentId?: string;
+  wallpaperId?: string;
+  customWallpaper?: string | null;
+  micaEnabled?: boolean;
   iconSize: DesktopIconSize;
   sortMode: DesktopSortMode;
   autoArrange: boolean;
@@ -108,6 +117,11 @@ export function createShellStore(processes: ReturnType<typeof createProcessManag
 
   const state: ShellState = {
     theme: saved.theme === 'light' ? 'light' : 'dark',
+    accentId: typeof saved.accentId === 'string' && saved.accentId ? saved.accentId : 'sky',
+    wallpaperId: typeof saved.wallpaperId === 'string' && saved.wallpaperId ? saved.wallpaperId : 'auto',
+    customWallpaper: typeof saved.customWallpaper === 'string' ? saved.customWallpaper : null,
+    micaEnabled: typeof saved.micaEnabled === 'boolean' ? saved.micaEnabled : true,
+    muted: false,
     iconSize: saved.iconSize && ['large', 'medium', 'small'].includes(saved.iconSize) ? saved.iconSize : 'medium',
     sortMode: saved.sortMode === 'name' ? 'name' : 'default',
     autoArrange: typeof saved.autoArrange === 'boolean' ? saved.autoArrange : false,
@@ -135,6 +149,10 @@ export function createShellStore(processes: ReturnType<typeof createProcessManag
     try {
       const payload: PersistedPrefs = {
         theme: state.theme,
+        accentId: state.accentId,
+        wallpaperId: state.wallpaperId,
+        customWallpaper: state.customWallpaper,
+        micaEnabled: state.micaEnabled,
         iconSize: state.iconSize,
         sortMode: state.sortMode,
         autoArrange: state.autoArrange,
@@ -168,6 +186,39 @@ export function createShellStore(processes: ReturnType<typeof createProcessManag
       document.documentElement.setAttribute('data-theme', theme);
     }
     persist();
+    notify();
+  }
+
+  function setAccentColor(accentId: string) {
+    state.accentId = accentId || 'sky';
+    persist();
+    notify();
+  }
+
+  function setMicaEnabled(enabled: boolean) {
+    state.micaEnabled = enabled;
+    persist();
+    notify();
+  }
+
+  function setWallpaper(wallpaperId: string, customDataUrl?: string) {
+    state.wallpaperId = wallpaperId || 'auto';
+    if (wallpaperId === 'custom' && typeof customDataUrl === 'string') {
+      state.customWallpaper = customDataUrl;
+    } else if (wallpaperId !== 'custom') {
+      state.customWallpaper = null;
+    }
+    persist();
+    notify();
+  }
+
+  function setMuted(muted: boolean) {
+    state.muted = muted;
+    notify();
+  }
+
+  function setNightLight(enabled: boolean) {
+    state.toggles.nightLight = enabled;
     notify();
   }
 
@@ -315,6 +366,12 @@ export function createShellStore(processes: ReturnType<typeof createProcessManag
   }
 
   function selectIcons(ids: string[]) {
+    if (
+      ids.length === state.selectedIconIds.length &&
+      ids.every((id, i) => state.selectedIconIds[i] === id)
+    ) {
+      return;
+    }
     state.selectedIconIds = ids;
     notify();
   }
@@ -559,7 +616,7 @@ export function createShellStore(processes: ReturnType<typeof createProcessManag
   }
 
   function setBrightness(value: number) {
-    state.brightness = Math.max(30, Math.min(100, value));
+    state.brightness = Math.max(10, Math.min(100, value));
     notify();
   }
 
@@ -667,6 +724,11 @@ export function createShellStore(processes: ReturnType<typeof createProcessManag
     notify,
     syncWithRegistry,
     setTheme,
+    setAccentColor,
+    setMicaEnabled,
+    setWallpaper,
+    setMuted,
+    setNightLight,
     setIconSize,
     toggleAutoArrange,
     toggleAlignToGrid,

@@ -107,9 +107,16 @@ export async function initWin11Desktop(
       e.preventDefault();
       triggerDesktopRefresh();
     } else if (
+      !e.defaultPrevented &&
+      !e.repeat &&
       e.key === 'Enter' &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      store.state.activeWid === null &&
       store.state.selectedIconIds.length === 1 &&
-      !document.activeElement?.matches('input')
+      !document.activeElement?.matches('input, textarea, select, button, [contenteditable]')
     ) {
       launchShellItem(store.state.selectedIconIds[0]);
     }

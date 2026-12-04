@@ -1,7 +1,9 @@
+import { UI_ICONS } from './icons';
 import type { DesktopContext } from './desktop-context';
 interface ContextMenuItem {
   type?: 'divider';
   label?: string;
+  shortcut?: string;
   icon?: string;
   checked?: boolean;
   checkedType?: 'dot' | 'check';
@@ -22,6 +24,8 @@ export function createContextMenu(context: DesktopContext) {
     const list = document.createElement('div');
     list.className = 'w11-ctx-list';
     let lastMenuPointerType = 'mouse';
+    const hasCheckColumn = items.some((it) => it.checked !== undefined);
+    const hasIconColumn = items.some((it) => Boolean(it.icon));
 
     items.forEach((item) => {
       if (item.type === 'divider') {
@@ -33,22 +37,51 @@ export function createContextMenu(context: DesktopContext) {
 
       const row = document.createElement('div');
       row.className = `w11-ctx-item${item.submenu ? ' has-sub' : ''}${item.disabled ? ' is-disabled' : ''}`;
-      const checkGlyph = item.checked
-        ? item.checkedType === 'check'
-          ? '<span class="w11-ctx-checkglyph">✓</span>'
-          : '<span class="w11-ctx-dot">•</span>'
-        : '';
-      const leftGlyph = item.icon ?? checkGlyph;
-      const iconEl = document.createElement('span');
-      iconEl.className = 'w11-ctx-icon';
-      iconEl.innerHTML = leftGlyph;
+
+      if (hasCheckColumn) {
+        const checkEl = document.createElement('span');
+        checkEl.className = 'w11-ctx-check';
+        if (item.checked) {
+          checkEl.innerHTML =
+            item.checkedType === 'check'
+              ? `<span class="w11-ctx-checkglyph">${UI_ICONS.check}</span>`
+              : '<span class="w11-ctx-dot" aria-hidden="true"></span>';
+        }
+        row.appendChild(checkEl);
+      }
+
+      if (hasIconColumn || !hasCheckColumn) {
+        const iconEl = document.createElement('span');
+        iconEl.className = 'w11-ctx-icon';
+        if (item.icon) {
+          iconEl.innerHTML = item.icon;
+        } else if (!hasCheckColumn && item.checked) {
+          iconEl.innerHTML =
+            item.checkedType === 'check'
+              ? `<span class="w11-ctx-checkglyph">${UI_ICONS.check}</span>`
+              : '<span class="w11-ctx-dot" aria-hidden="true"></span>';
+        }
+        row.appendChild(iconEl);
+      }
+
       const labelEl = document.createElement('span');
       labelEl.className = 'w11-ctx-label';
       labelEl.textContent = item.label ?? '';
-      const arrowEl = document.createElement('span');
-      arrowEl.className = 'w11-ctx-arrow';
-      arrowEl.textContent = item.submenu ? '›' : '';
-      row.append(iconEl, labelEl, arrowEl);
+      row.appendChild(labelEl);
+
+      if (item.shortcut) {
+        const keyEl = document.createElement('span');
+        keyEl.className = 'w11-ctx-shortcut';
+        keyEl.textContent = item.shortcut;
+        row.appendChild(keyEl);
+      }
+
+      if (item.submenu) {
+        const arrowEl = document.createElement('span');
+        arrowEl.className = 'w11-ctx-arrow';
+        arrowEl.innerHTML = UI_ICONS.chevronRight;
+        row.appendChild(arrowEl);
+      }
 
       const closeSiblingSubmenus = () => {
         list
@@ -64,7 +97,7 @@ export function createContextMenu(context: DesktopContext) {
         const rect = sub.getBoundingClientRect();
         if (rect.right > shellRect.right - 8 * scaleX) {
           sub.style.left = 'auto';
-          sub.style.right = 'calc(100% + 2px)';
+          sub.style.right = 'calc(100% - 2px)';
           const flippedRect = sub.getBoundingClientRect();
           if (flippedRect.left < shellRect.left + 8 * scaleX) {
             sub.style.right = 'auto';
@@ -79,7 +112,7 @@ export function createContextMenu(context: DesktopContext) {
         const maxBottom = shellRect.bottom - 54 * scaleY;
         if (rect.bottom > maxBottom) {
           const shift = (rect.bottom - maxBottom) / scaleY;
-          sub.style.top = `${-3 - shift}px`;
+          sub.style.top = `${-5 - shift}px`;
         }
       };
 
@@ -135,15 +168,11 @@ export function createContextMenu(context: DesktopContext) {
     contextMenuEl.innerHTML = '';
     contextMenuEl.classList.toggle('is-taskbar-menu', variant === 'taskbar');
     contextMenuEl.appendChild(renderMenuItems(items));
-    if (variant === 'taskbar') {
-      contextMenuEl.setAttribute('role', 'menu');
-      contextMenuEl.tabIndex = -1;
-      for (const row of contextMenuEl.querySelectorAll<HTMLElement>('.w11-ctx-item')) {
-        row.setAttribute('role', 'menuitem');
-        row.tabIndex = -1;
-      }
-    } else {
-      contextMenuEl.removeAttribute('role');
+    contextMenuEl.setAttribute('role', 'menu');
+    contextMenuEl.tabIndex = -1;
+    for (const row of contextMenuEl.querySelectorAll<HTMLElement>('.w11-ctx-item')) {
+      row.setAttribute('role', 'menuitem');
+      row.tabIndex = -1;
     }
     contextMenuEl.classList.add('is-open');
 

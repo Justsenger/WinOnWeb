@@ -1,65 +1,96 @@
 :root,
 [data-theme='dark'] {
-  --win-font-sans: 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  --win-font-sans: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
   --win-bg-fallback: #050b19;
   --win-mica-bg: #202020;
-  --win-mica-alt: #272727;
-  --win-layer-bg: rgba(44, 44, 46, 0.72);
-  --win-card-bg: rgba(255, 255, 255, 0.045);
-  --win-card-hover: rgba(255, 255, 255, 0.075);
-  --win-taskbar-bg: rgba(34, 35, 38, 0.80);
-  --win-flyout-bg: rgba(36, 37, 40, 0.88);
-  --win-menu-bg: rgba(43, 43, 43, 0.96);
-  --win-titlebar-inactive: #252527;
+  --win-mica-active: rgba(32, 32, 32, 0.86);
+  --win-mica-surface: rgba(28, 28, 28, 0.68);
+  --win-mica-alt: rgba(36, 36, 36, 0.74);
+  --win-layer-bg: rgba(44, 44, 44, 0.68);
+  --win-card-bg: rgba(255, 255, 255, 0.055);
+  --win-card-hover: rgba(255, 255, 255, 0.088);
+  --win-card-pressed: rgba(255, 255, 255, 0.036);
+  --win-taskbar-bg: rgba(32, 32, 32, 0.82);
+  --win-flyout-bg: rgba(36, 36, 36, 0.84);
+  --win-flyout-footer-bg: rgba(28, 28, 28, 0.88);
+  --win-menu-bg: rgba(44, 44, 44, 0.78);
+  --win-surface-stroke-flyout: rgba(0, 0, 0, 0.42);
+  --win-titlebar-inactive: #202020;
 
   --win-text: #ffffff;
-  --win-text-secondary: rgba(255, 255, 255, 0.72);
-  --win-text-tertiary: rgba(255, 255, 255, 0.48);
+  --win-text-secondary: rgba(255, 255, 255, 0.76);
+  --win-text-tertiary: rgba(255, 255, 255, 0.50);
 
-  --win-border: rgba(255, 255, 255, 0.09);
+  --win-border: rgba(255, 255, 255, 0.085);
   --win-border-strong: rgba(255, 255, 255, 0.16);
-  --win-divider: rgba(255, 255, 255, 0.08);
+  --win-divider: rgba(255, 255, 255, 0.075);
 
-  --win-hover: rgba(255, 255, 255, 0.08);
-  --win-active: rgba(255, 255, 255, 0.13);
-  --win-icon-select-bg: rgba(255, 255, 255, 0.14);
+  /* WinUI 3 Directional Specular Elevation Strokes (top edge catches light) */
+  --win-ctrl-border: rgba(255, 255, 255, 0.075);
+  --win-ctrl-border-top: rgba(255, 255, 255, 0.14);
+  --win-ctrl-border-bottom: rgba(0, 0, 0, 0.28);
+  --win-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+
+  --win-hover: rgba(255, 255, 255, 0.068);
+  --win-active: rgba(255, 255, 255, 0.11);
+  --win-icon-select-bg: rgba(255, 255, 255, 0.16);
   --win-icon-select-border: rgba(255, 255, 255, 0.24);
-  --win-icon-hover-bg: rgba(255, 255, 255, 0.08);
+  --win-icon-hover-bg: rgba(255, 255, 255, 0.09);
 
   --win-accent: #4cc2ff;
-  --win-accent-hover: #5bc8ff;
-  --win-accent-pressed: #43a8dd;
-  --win-accent-text: #002133;
+  --win-accent-hover: #60cdff;
+  --win-accent-pressed: #3aa8e0;
+  --win-accent-text: #001a29;
+  --win-accent-subtle: rgba(76, 194, 255, 0.16);
 
-  --win-shadow-window: 0 24px 64px rgba(0, 0, 0, 0.56), 0 2px 10px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.09);
-  --win-shadow-window-inactive: 0 12px 32px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --win-shadow-flyout: 0 18px 48px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.1);
-  --win-shadow-menu: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.1);
-  --win-icon-label-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.7);
+  /* Acrylic micro-noise grain */
+  --win-acrylic-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+
+  /* Fluent Motion Curves */
+  --win-ease-decel: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --win-ease-accel: cubic-bezier(0.7, 0, 1, 0.5);
+  --win-dur-fast: 140ms;
+  --win-dur-med: 210ms;
+
+  --win-shadow-window: 0 28px 64px rgba(0, 0, 0, 0.56), 0 4px 18px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(0, 0, 0, 0.46), inset 0 0 0 1px rgba(255, 255, 255, 0.055);
+  --win-shadow-window-inactive: 0 14px 32px rgba(0, 0, 0, 0.36), 0 2px 8px rgba(0, 0, 0, 0.24), 0 0 0 1px rgba(0, 0, 0, 0.38), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --win-shadow-flyout: 0 16px 36px rgba(0, 0, 0, 0.46), 0 2px 10px rgba(0, 0, 0, 0.26), 0 0 0 1px rgba(0, 0, 0, 0.38), inset 0 0 0 1px rgba(255, 255, 255, 0.048);
+  --win-shadow-menu: 0 8px 24px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.045);
+  --win-icon-label-shadow: 0 1px 2px rgba(0, 0, 0, 0.92), 0 0 6px rgba(0, 0, 0, 0.65);
 }
 
 [data-theme='light'] {
   --win-bg-fallback: #cfe3fb;
-  --win-mica-bg: #f3f3f3;
-  --win-mica-alt: #eaeaea;
-  --win-layer-bg: rgba(255, 255, 255, 0.72);
-  --win-card-bg: rgba(255, 255, 255, 0.76);
-  --win-card-hover: rgba(255, 255, 255, 0.94);
-  --win-taskbar-bg: rgba(242, 244, 248, 0.8);
-  --win-flyout-bg: rgba(246, 247, 250, 0.86);
-  --win-menu-bg: rgba(249, 250, 252, 0.92);
-  --win-titlebar-inactive: #eaecee;
+  --win-mica-bg: #f3f4f7;
+  --win-mica-active: rgba(242, 246, 252, 0.80);
+  --win-mica-surface: rgba(252, 253, 255, 0.64);
+  --win-mica-alt: rgba(236, 240, 248, 0.72);
+  --win-layer-bg: rgba(255, 255, 255, 0.74);
+  --win-card-bg: rgba(255, 255, 255, 0.72);
+  --win-card-hover: rgba(255, 255, 255, 0.92);
+  --win-card-pressed: rgba(245, 247, 250, 0.68);
+  --win-taskbar-bg: rgba(243, 243, 243, 0.84);
+  --win-flyout-bg: rgba(246, 246, 246, 0.86);
+  --win-flyout-footer-bg: rgba(238, 238, 238, 0.90);
+  --win-menu-bg: rgba(249, 249, 249, 0.84);
+  --win-surface-stroke-flyout: rgba(0, 0, 0, 0.09);
+  --win-titlebar-inactive: #eaecef;
 
   --win-text: #1b1b1f;
   --win-text-secondary: rgba(27, 27, 31, 0.72);
-  --win-text-tertiary: rgba(27, 27, 31, 0.5);
+  --win-text-tertiary: rgba(27, 27, 31, 0.48);
 
-  --win-border: rgba(0, 0, 0, 0.08);
+  --win-border: rgba(0, 0, 0, 0.075);
   --win-border-strong: rgba(0, 0, 0, 0.15);
-  --win-divider: rgba(0, 0, 0, 0.08);
+  --win-divider: rgba(0, 0, 0, 0.068);
 
-  --win-hover: rgba(0, 0, 0, 0.055);
-  --win-active: rgba(0, 0, 0, 0.09);
+  --win-ctrl-border: rgba(0, 0, 0, 0.07);
+  --win-ctrl-border-top: rgba(0, 0, 0, 0.06);
+  --win-ctrl-border-bottom: rgba(0, 0, 0, 0.17);
+  --win-highlight-top: inset 0 1px 0 rgba(255, 255, 255, 0.76);
+
+  --win-hover: rgba(0, 0, 0, 0.046);
+  --win-active: rgba(0, 0, 0, 0.082);
   --win-icon-select-bg: rgba(255, 255, 255, 0.46);
   --win-icon-select-border: rgba(255, 255, 255, 0.72);
   --win-icon-hover-bg: rgba(255, 255, 255, 0.28);
@@ -68,11 +99,14 @@
   --win-accent-hover: #005fb8;
   --win-accent-pressed: #00529e;
   --win-accent-text: #ffffff;
+  --win-accent-subtle: rgba(0, 103, 192, 0.12);
 
-  --win-shadow-window: 0 24px 64px rgba(0, 0, 0, 0.22), 0 2px 10px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.08);
-  --win-shadow-window-inactive: 0 12px 30px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.07);
-  --win-shadow-flyout: 0 18px 48px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.08);
-  --win-shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --win-acrylic-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+
+  --win-shadow-window: 0 28px 64px rgba(0, 0, 0, 0.22), 0 4px 16px rgba(0, 0, 0, 0.10), 0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  --win-shadow-window-inactive: 0 12px 30px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.065);
+  --win-shadow-flyout: 0 22px 50px rgba(0, 0, 0, 0.19), 0 3px 12px rgba(0, 0, 0, 0.09), 0 0 0 1px rgba(0, 0, 0, 0.075), inset 0 1px 0 rgba(255, 255, 255, 0.76);
+  --win-shadow-menu: 0 12px 30px rgba(0, 0, 0, 0.17), 0 0 0 1px rgba(0, 0, 0, 0.075), inset 0 1px 0 rgba(255, 255, 255, 0.76);
   --win-icon-label-shadow: 0 1px 2px rgba(0, 0, 0, 0.68), 0 0 6px rgba(0, 0, 0, 0.45);
 }
 
@@ -101,4 +135,93 @@ input,
 select,
 textarea {
   font-family: inherit;
+}
+
+button {
+  cursor: default;
+}
+
+/* Masked OS credential input without triggering browser password managers */
+.w11-secret-input {
+  -webkit-text-security: disc;
+}
+
+.w11-secret-input.is-revealed {
+  -webkit-text-security: none;
+}
+
+/* Unified WinUI 3 Thin Floating Overlay Scrollbars across the entire OS (no classic arrows) */
+.w11-shell *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.w11-shell *::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.w11-shell *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.w11-shell *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.w11-shell *::-webkit-scrollbar-thumb {
+  background: rgba(155, 162, 174, 0.28);
+  border-radius: 999px;
+}
+
+.w11-shell *::-webkit-scrollbar-thumb:hover {
+  background: rgba(170, 178, 190, 0.52);
+}
+
+/* Unified WinUI 3 Tactile Button & Control Surfaces */
+.w11-ctrl-btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 5px;
+  border: 1px solid var(--win-ctrl-border);
+  border-top-color: var(--win-ctrl-border-top);
+  border-bottom-color: var(--win-ctrl-border-bottom);
+  background: var(--win-card-bg);
+  color: var(--win-text);
+  font-size: 13px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: default;
+  transition: background-color 100ms ease, transform 80ms ease, opacity 100ms ease;
+}
+
+.w11-ctrl-btn:hover:not(:disabled) {
+  background: var(--win-card-hover);
+}
+
+.w11-ctrl-btn:active:not(:disabled) {
+  background: var(--win-card-pressed);
+  color: var(--win-text-secondary);
+  transform: scale(0.985);
+}
+
+.w11-ctrl-btn.is-accent {
+  background: var(--win-accent);
+  border-color: var(--win-accent);
+  border-top-color: rgba(255, 255, 255, 0.24);
+  border-bottom-color: rgba(0, 0, 0, 0.22);
+  color: var(--win-accent-text);
+  font-weight: 500;
+}
+
+.w11-ctrl-btn.is-accent:hover:not(:disabled) {
+  background: var(--win-accent-hover);
+}
+
+.w11-ctrl-btn.is-accent:active:not(:disabled) {
+  background: var(--win-accent-pressed);
 }

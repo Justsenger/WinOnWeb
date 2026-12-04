@@ -3,6 +3,21 @@ import { getAppDisplayName, getAppRegistry, getManifestById, uninstallUserApp } 
 import { type DesktopIconSize } from '../types';
 import type { createContextMenu } from './context-menu';
 import type { DesktopContext } from './desktop-context';
+import type { ExpFsNode } from '../system/win11-fs-skeleton';
+import {
+  getExplorerClipboard,
+  moveNodeToRecycleBin,
+  pushUndo,
+  setExplorerClipboard,
+} from '../apps/explorer/explorer-store';
+import {
+  pasteOrMoveNodes,
+  renameNodeInVfs,
+  safeNodePath,
+} from '../apps/explorer/explorer-vfs-helpers';
+import { openExplorerPropertiesDialog } from '../apps/explorer/explorer-properties';
+
+const VFS_ICON_PREFIX = 'vfs:';
 interface GridMetrics {
   colW: number;
   rowH: number;
@@ -11,9 +26,9 @@ interface GridMetrics {
 }
 
 const GRID_METRICS: Record<DesktopIconSize, GridMetrics> = {
-  large: { colW: 126, rowH: 152, iconPx: 96, pad: 12 },
-  medium: { colW: 92, rowH: 104, iconPx: 48, pad: 10 },
-  small: { colW: 78, rowH: 86, iconPx: 32, pad: 10 },
+  large: { colW: 128, rowH: 156, iconPx: 96, pad: 12 },
+  medium: { colW: 94, rowH: 108, iconPx: 48, pad: 12 },
+  small: { colW: 80, rowH: 88, iconPx: 32, pad: 10 },
 };
 
 export function createDesktopLayout(root: HTMLElement) {
@@ -28,11 +43,15 @@ export function createDesktopLayout(root: HTMLElement) {
       root.style.setProperty('--w11-rdp-w', `${rdpW}px`);
       root.style.setProperty('--w11-rdp-h', `${rdpH}px`);
       root.style.setProperty('--w11-scale', String(scale));
+      root.style.setProperty('--w11-shell-w', `${rdpW}px`);
+      root.style.setProperty('--w11-shell-h', `${rdpH}px`);
     } else {
       root.classList.remove('is-rdp-scaled');
       root.style.removeProperty('--w11-rdp-w');
       root.style.removeProperty('--w11-rdp-h');
       root.style.removeProperty('--w11-scale');
+      root.style.setProperty('--w11-shell-w', `${vw}px`);
+      root.style.setProperty('--w11-shell-h', `${vh}px`);
     }
   }
 
@@ -149,40 +168,155 @@ export function createDesktopSurface(
     launchShellItem,
   } = context;
   let showDesktopIcons = true;
+  let inlineRenameNodeId: string | null = null;
+  const iconElements = new Map<string, HTMLButtonElement>();
+  const vfs = context.virtualStorage;
+
+  function getDesktopVfsNodes(): ExpFsNode[] {
+    const nodes = vfs.getSharedTree();
+    const desktopNode = nodes['desktop'];
+    if (!desktopNode) return [];
+    vfs.hydrateFolder(nodes, 'desktop');
+    return (desktopNode.children ?? [])
+      .map((id) => nodes[id])
+      .filter((n): n is ExpFsNode => Boolean(n && !(n.kind === 'file' && /\.lnk$/i.test(n.name))));
+  }
+
+  function isVfsIconId(id: string): boolean {
+    return id.startsWith(VFS_ICON_PREFIX);
+  }
+
+  function vfsNodeIdFromIconId(id: string): string {
+    return id.slice(VFS_ICON_PREFIX.length);
+  }
+
+  function openDesktopItem(id: string) {
+    if (!isVfsIconId(id)) {
+      launchShellItem(id);
+      return;
+    }
+    const nodeId = vfsNodeIdFromIconId(id);
+    const node = vfs.getSharedTree()[nodeId];
+    if (!node) return;
+    if (node.kind === 'folder') {
+      launchShellItem('explorer', { nodeId });
+      return;
+    }
+    const filePath = safeNodePath(vfs, nodeId);
+    void context.shellApi.openFile(filePath);
+  }
+
+  function startDesktopInlineRename(nodeId: string) {
+    const node = vfs.getSharedTree()[nodeId];
+    if (!node) return;
+    inlineRenameNodeId = nodeId;
+    store.selectIcons([`${VFS_ICON_PREFIX}${nodeId}`]);
+    renderDesktopIcons();
+    requestAnimationFrame(() => {
+      const input = iconsLayerEl.querySelector<HTMLInputElement>('[data-desktop-rename-input]');
+      if (!input) return;
+      input.focus();
+      const val = input.value;
+      const dot = val.lastIndexOf('.');
+      if (node.kind === 'file' && dot > 0) {
+        input.setSelectionRange(0, dot);
+      } else {
+        input.select();
+      }
+    });
+  }
+
+  async function commitDesktopInlineRename(nodeId: string, nextValue: string) {
+    if (inlineRenameNodeId !== nodeId) return;
+    inlineRenameNodeId = null;
+    const res = await renameNodeInVfs(vfs, nodeId, nextValue);
+    if (res.ok && res.oldName && res.oldName !== nextValue.trim()) {
+      pushUndo({ kind: 'rename', nodeId, oldName: res.oldName, newName: nextValue.trim() });
+    }
+    renderDesktopIcons();
+  }
+
+  function cancelDesktopInlineRename() {
+    if (!inlineRenameNodeId) return;
+    inlineRenameNodeId = null;
+    renderDesktopIcons();
+  }
+
+  async function createNewDesktopEntry(kind: 'folder' | 'file', desiredName?: string) {
+    const created = await vfs.createEntryInNode('desktop', kind, desiredName);
+    if (!created) return;
+    startDesktopInlineRename(created.id);
+  }
+
   function renderDesktopIcons() {
     const { iconSize, iconPositions, selectedIconIds, autoArrange, alignToGrid } = store.state;
     const m = GRID_METRICS[iconSize];
     iconsLayerEl.setAttribute('data-size', iconSize);
 
     const desktopApps = getAppRegistry().filter((app) => app.onDesktop);
+    const vfsNodes = getDesktopVfsNodes();
+    const isFullscreen = Boolean(document.fullscreenElement);
+
+    type DesktopEntry =
+      | { id: string; kind: 'app'; label: string; iconSig: string; iconHtml: string }
+      | { id: string; kind: 'vfs'; node: ExpFsNode; label: string; iconSig: string; iconHtml: string };
+
+    const entries: DesktopEntry[] = [
+      ...desktopApps.map((app) => ({
+        id: app.id,
+        kind: 'app' as const,
+        label: getAppDisplayName(app, { isFullscreen }),
+        iconSig: `${app.iconKey}:${m.iconPx}`,
+        iconHtml: getAppIconSvg(app.iconKey, m.iconPx),
+      })),
+      ...vfsNodes.map((node) => ({
+        id: `${VFS_ICON_PREFIX}${node.id}`,
+        kind: 'vfs' as const,
+        node,
+        label: node.name,
+        iconSig: `vfs:${node.icon}:${m.iconPx}`,
+        iconHtml: `<img src="${escapeHtml(node.icon)}" alt="" width="${m.iconPx}" height="${m.iconPx}" draggable="false" />`,
+      })),
+    ];
+
     const maxCols = getMaxGridCols(iconSize);
     const maxRows = getMaxGridRows(iconSize);
     const occupied = new Set<string>();
-    iconsLayerEl.innerHTML = '';
+    const activeIds = new Set(entries.map((e) => e.id));
+
+    for (const [id, el] of iconElements.entries()) {
+      if (!activeIds.has(id)) {
+        el.remove();
+        iconElements.delete(id);
+      }
+    }
 
     const packedPositions = new Map<string, { col: number; row: number }>();
     if (autoArrange) {
-      const ordered = [...desktopApps].sort((a, b) => {
+      const ordered = [...entries].sort((a, b) => {
         const pa = iconPositions[a.id] ?? { col: 0, row: 0 };
         const pb = iconPositions[b.id] ?? { col: 0, row: 0 };
         if (pa.col !== pb.col) return pa.col - pb.col;
         if (pa.row !== pb.row) return pa.row - pb.row;
-        return desktopApps.indexOf(a) - desktopApps.indexOf(b);
+        return entries.indexOf(a) - entries.indexOf(b);
       });
-      ordered.forEach((app, idx) => {
-        packedPositions.set(app.id, {
+      ordered.forEach((entry, idx) => {
+        packedPositions.set(entry.id, {
           col: Math.min(maxCols - 1, Math.floor(idx / maxRows)),
           row: idx % maxRows,
         });
       });
     }
 
-    const isFullscreen = Boolean(document.fullscreenElement);
-    desktopApps.forEach((app) => {
-      const rawPos = iconPositions[app.id] ?? { col: 0, row: 0 };
+    entries.forEach((entry, idx) => {
+      const fallbackPos = {
+        col: Math.min(maxCols - 1, Math.floor(idx / maxRows)),
+        row: idx % maxRows,
+      };
+      const rawPos = iconPositions[entry.id] ?? fallbackPos;
       let pos: { col: number; row: number };
       if (autoArrange) {
-        pos = packedPositions.get(app.id) ?? { col: 0, row: 0 };
+        pos = packedPositions.get(entry.id) ?? fallbackPos;
       } else if (!alignToGrid) {
         pos = {
           col: Math.max(0, Math.min(maxCols - 1, rawPos.col)),
@@ -191,24 +325,72 @@ export function createDesktopSurface(
       } else {
         pos = resolveVisibleIconCell(Math.round(rawPos.col), Math.round(rawPos.row), iconSize, occupied);
       }
-      const isSelected = selectedIconIds.includes(app.id);
+      const isSelected = selectedIconIds.includes(entry.id);
+      const isRenaming = entry.kind === 'vfs' && inlineRenameNodeId === entry.node.id;
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `w11-desktop-icon${isSelected ? ' is-selected' : ''}`;
-      btn.dataset.appId = app.id;
+      let btn = iconElements.get(entry.id);
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w11-desktop-icon';
+        btn.dataset.appId = entry.id;
+        btn.dataset.iconSig = entry.iconSig;
+        btn.innerHTML = `
+          <span class="w11-desktop-icon__glyph">${entry.iconHtml}</span>
+          <span class="w11-desktop-icon__label">${escapeHtml(entry.label)}</span>
+        `;
+        iconsLayerEl.appendChild(btn);
+        iconElements.set(entry.id, btn);
+      } else if (btn.dataset.iconSig !== entry.iconSig) {
+        btn.dataset.iconSig = entry.iconSig;
+        const glyphEl = btn.querySelector<HTMLElement>('.w11-desktop-icon__glyph');
+        if (glyphEl) glyphEl.innerHTML = entry.iconHtml;
+      }
+
+      const labelEl = btn.querySelector<HTMLElement>('.w11-desktop-icon__label');
+      if (labelEl) {
+        if (isRenaming) {
+          if (!labelEl.querySelector('[data-desktop-rename-input]')) {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'w11-desktop-rename-input';
+            input.dataset.desktopRenameInput = entry.node.id;
+            input.value = entry.label;
+            input.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+            input.addEventListener('click', (ev) => ev.stopPropagation());
+            input.addEventListener('dblclick', (ev) => ev.stopPropagation());
+            input.addEventListener('keydown', (ev) => {
+              ev.stopPropagation();
+              if (ev.key === 'Enter') {
+                ev.preventDefault();
+                void commitDesktopInlineRename(entry.node.id, input.value);
+              } else if (ev.key === 'Escape') {
+                ev.preventDefault();
+                cancelDesktopInlineRename();
+              }
+            });
+            input.addEventListener('blur', () => {
+              void commitDesktopInlineRename(entry.node.id, input.value);
+            });
+            labelEl.innerHTML = '';
+            labelEl.appendChild(input);
+          }
+        } else if (labelEl.querySelector('[data-desktop-rename-input]') || labelEl.textContent !== entry.label) {
+          labelEl.textContent = entry.label;
+        }
+      }
+
+      btn.classList.toggle('is-selected', isSelected);
       btn.style.left = `${m.pad + pos.col * m.colW}px`;
       btn.style.top = `${m.pad + pos.row * m.rowH}px`;
       btn.style.width = `${m.colW - 6}px`;
       btn.style.minHeight = `${m.rowH - 6}px`;
-      const label = escapeHtml(getAppDisplayName(app, { isFullscreen }));
-      btn.innerHTML = `
-        <span class="w11-desktop-icon__glyph">${getAppIconSvg(app.iconKey, m.iconPx)}</span>
-        <span class="w11-desktop-icon__label">${label}</span>
-      `;
-      iconsLayerEl.appendChild(btn);
     });
   }
+
+  vfs.subscribeFs(() => {
+    renderDesktopIcons();
+  });
 
   let refreshStartTimer = 0;
   let refreshEndTimer = 0;
@@ -253,6 +435,56 @@ export function createDesktopSurface(
     if (!store.state.selectedIconIds.includes(appId)) {
       store.selectIcons([appId]);
     }
+    if (isVfsIconId(appId)) {
+      const nodeId = vfsNodeIdFromIconId(appId);
+      const node = vfs.getSharedTree()[nodeId];
+      if (!node) return;
+      openContextMenu(clientX, clientY, [
+        { label: '打开', onSelect: () => openDesktopItem(appId) },
+        { type: 'divider' },
+        {
+          label: '剪切',
+          shortcut: 'Ctrl+X',
+          onSelect: () => setExplorerClipboard({ mode: 'cut', nodeIds: [nodeId] }),
+        },
+        {
+          label: '复制',
+          shortcut: 'Ctrl+C',
+          onSelect: () => setExplorerClipboard({ mode: 'copy', nodeIds: [nodeId] }),
+        },
+        {
+          label: '重命名',
+          shortcut: 'F2',
+          onSelect: () => startDesktopInlineRename(nodeId),
+        },
+        {
+          label: '删除',
+          shortcut: 'Del',
+          onSelect: () => {
+            const rbId = moveNodeToRecycleBin(vfs, nodeId);
+            if (rbId) pushUndo({ kind: 'recycle', recycleNodeIds: [rbId] });
+            store.selectIcons([]);
+          },
+        },
+        { type: 'divider' },
+        {
+          label: '属性',
+          shortcut: 'Alt+Enter',
+          onSelect: () => {
+            openExplorerPropertiesDialog({
+              hostContainer: context.root,
+              vfs,
+              getHardware: () => context.virtualHw.getSnapshot(),
+              getScanDelayMs: () => 180,
+              node,
+              onRenamed: () => renderDesktopIcons(),
+            });
+          },
+        },
+      ]);
+      return;
+    }
+
     const manifest = getManifestById(appId);
     const openLabel =
       manifest?.runtime === 'command'
@@ -277,32 +509,41 @@ export function createDesktopSurface(
   function openDesktopContextMenu(clientX: number, clientY: number) {
     openContextMenu(clientX, clientY, [
       {
-        label: '查看(V)',
+        label: '查看',
+        icon: UI_ICONS.view,
         submenu: [
           {
-            label: '大图标(R)',
+            label: '大图标',
+            shortcut: 'Ctrl+Shift+2',
+            icon: UI_ICONS.ctxLargeIcons,
             checked: store.state.iconSize === 'large',
             onSelect: () => store.setIconSize('large', getMaxGridRows('large')),
           },
           {
-            label: '中等图标(M)',
+            label: '中等图标',
+            shortcut: 'Ctrl+Shift+3',
+            icon: UI_ICONS.ctxMediumIcons,
             checked: store.state.iconSize === 'medium',
             onSelect: () => store.setIconSize('medium', getMaxGridRows('medium')),
           },
           {
-            label: '小图标(N)',
+            label: '小图标',
+            shortcut: 'Ctrl+Shift+4',
+            icon: UI_ICONS.ctxSmallIcons,
             checked: store.state.iconSize === 'small',
             onSelect: () => store.setIconSize('small', getMaxGridRows('small')),
           },
           { type: 'divider' },
           {
-            label: '自动排列图标(A)',
+            label: '自动排列图标',
+            icon: UI_ICONS.ctxAutoArrange,
             checked: store.state.autoArrange,
             checkedType: 'check',
             onSelect: () => store.toggleAutoArrange(getMaxGridRows(store.state.iconSize)),
           },
           {
-            label: '将图标与网格对齐(I)',
+            label: '将图标与网格对齐',
+            icon: UI_ICONS.ctxAlignGrid,
             checked: store.state.alignToGrid,
             checkedType: 'check',
             onSelect: () =>
@@ -313,7 +554,8 @@ export function createDesktopSurface(
           },
           { type: 'divider' },
           {
-            label: '显示桌面图标(D)',
+            label: '显示桌面图标',
+            icon: UI_ICONS.ctxShowIcons,
             checked: showDesktopIcons,
             checkedType: 'check',
             onSelect: () => {
@@ -325,10 +567,11 @@ export function createDesktopSurface(
         ],
       },
       {
-        label: '排序方式(O)',
+        label: '排序方式',
+        icon: UI_ICONS.sort,
         submenu: [
           {
-            label: '名称(N)',
+            label: '名称',
             onSelect: () => store.sortDesktopIcons('name', getMaxGridRows(store.state.iconSize)),
           },
           {
@@ -345,40 +588,66 @@ export function createDesktopSurface(
           },
         ],
       },
-      { label: '刷新(E)', onSelect: triggerDesktopRefresh },
+      { label: '刷新', icon: UI_ICONS.refresh, onSelect: triggerDesktopRefresh },
       { type: 'divider' },
-      { label: '粘贴(P)', disabled: true },
+      ...(getExplorerClipboard()?.nodeIds.length
+        ? [
+            {
+              label: '粘贴',
+              shortcut: 'Ctrl+V',
+              icon: UI_ICONS.paste,
+              onSelect: () => {
+                const clip = getExplorerClipboard();
+                if (!clip?.nodeIds.length) return;
+                void pasteOrMoveNodes(vfs, clip.nodeIds, 'desktop', clip.mode).then((res) => {
+                  if (res.ok && clip.mode === 'cut') {
+                    if (res.moves.length > 0) pushUndo({ kind: 'move', moves: res.moves });
+                    setExplorerClipboard(null);
+                  }
+                });
+              },
+            },
+          ]
+        : []),
       {
-        label: '在终端中打开(T)',
-        icon: getAppIconSvg('terminal', 14),
+        label: '新建',
+        icon: UI_ICONS.plusCircle,
+        submenu: [
+          {
+            label: '文件夹',
+            icon: UI_ICONS.folder,
+            onSelect: () => void createNewDesktopEntry('folder'),
+          },
+          {
+            label: '文本文档',
+            icon: UI_ICONS.shortcut,
+            onSelect: () => void createNewDesktopEntry('file', '新建文本文档.txt'),
+          },
+        ],
+      },
+      {
+        label: '在终端中打开',
+        icon: getAppIconSvg('terminal', 15),
         onSelect: () => store.openApp('terminal', getViewport()),
       },
       { type: 'divider' },
       {
-        label: '新建(W)',
-        submenu: [
-          { label: '文件夹(F)', icon: UI_ICONS.folder, disabled: true },
-          { label: '快捷方式(S)', icon: UI_ICONS.shortcut, disabled: true },
-        ],
-      },
-      { type: 'divider' },
-      {
-        label: '安装 .wow 应用包',
+        label: '显示设置',
+        icon: UI_ICONS.displaySettings,
         onSelect: () => {
-          store.openApp('app-store', getViewport());
-          window.setTimeout(() => window.dispatchEvent(new CustomEvent('w11-open-wow-installer')), 80);
+          const wid = launchShellItem('settings', { page: 'system' });
+          const view = store.state.windows.find((w) => w.wid === wid);
+          if (view) context.sendToInstance(view.instanceId, 'navigate', 'system');
         },
       },
-      { type: 'divider' },
       {
-        label: '显示设置(D)',
-        icon: UI_ICONS.displaySettings,
-        onSelect: () => store.openApp('settings', getViewport()),
-      },
-      {
-        label: '个性化(R)',
+        label: '个性化',
         icon: UI_ICONS.personalize,
-        onSelect: () => store.openApp('settings', getViewport()),
+        onSelect: () => {
+          const wid = launchShellItem('settings', { page: 'personalization' });
+          const view = store.state.windows.find((w) => w.wid === wid);
+          if (view) context.sendToInstance(view.instanceId, 'navigate', 'personalization');
+        },
       },
     ]);
   }
@@ -505,6 +774,13 @@ export function createDesktopSurface(
 
         // 1. 拖入回收站
         if (recycleEl && appId !== 'recycle-bin') {
+          if (isVfsIconId(appId)) {
+            const nodeId = vfsNodeIdFromIconId(appId);
+            const rbId = moveNodeToRecycleBin(vfs, nodeId);
+            if (rbId) pushUndo({ kind: 'recycle', recycleNodeIds: [rbId] });
+            store.selectIcons([]);
+            return;
+          }
           const manifest = getManifestById(appId);
           if (manifest?.source === 'user') {
             void uninstallUserApp(appId).then(() => {
@@ -632,9 +908,11 @@ export function createDesktopSurface(
   });
 
   desktopAreaEl.addEventListener('dblclick', (e) => {
-    const iconBtn = (e.target as HTMLElement).closest<HTMLElement>('.w11-desktop-icon');
+    const target = e.target as HTMLElement;
+    if (target.closest('[data-desktop-rename-input]')) return;
+    const iconBtn = target.closest<HTMLElement>('.w11-desktop-icon');
     if (!iconBtn?.dataset.appId) return;
-    launchShellItem(iconBtn.dataset.appId);
+    openDesktopItem(iconBtn.dataset.appId);
   });
 
   // --- Context Menus (Desktop, Icon, Taskbar) ---
@@ -681,6 +959,44 @@ export function createDesktopSurface(
     },
     { passive: false },
   );
+
+  window.addEventListener('keydown', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.closest('.w11-window')) return;
+
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey) {
+      const map: Record<string, DesktopIconSize> = { Digit2: 'large', Digit3: 'medium', Digit4: 'small' };
+      const nextSize = map[e.code];
+      if (nextSize) {
+        e.preventDefault();
+        store.setIconSize(nextSize, getMaxGridRows(nextSize));
+        return;
+      }
+    }
+
+    const sel = store.state.selectedIconIds;
+    if (sel.length === 0) return;
+
+    if (e.key === 'F2' && sel.length === 1 && isVfsIconId(sel[0])) {
+      e.preventDefault();
+      startDesktopInlineRename(vfsNodeIdFromIconId(sel[0]));
+    } else if (e.key === 'Delete') {
+      const vfsSel = sel.filter(isVfsIconId);
+      if (vfsSel.length > 0) {
+        e.preventDefault();
+        const recycled: string[] = [];
+        for (const id of vfsSel) {
+          const rbId = moveNodeToRecycleBin(vfs, vfsNodeIdFromIconId(id));
+          if (rbId) recycled.push(rbId);
+        }
+        if (recycled.length > 0) pushUndo({ kind: 'recycle', recycleNodeIds: recycled });
+        store.selectIcons([]);
+      }
+    } else if (e.key === 'Enter' && sel.length === 1) {
+      e.preventDefault();
+      openDesktopItem(sel[0]);
+    }
+  });
 
   return { renderDesktopIcons, triggerDesktopRefresh };
 }

@@ -421,11 +421,18 @@ export function showWin11Oobe(
     const wrap = document.createElement('div');
     wrap.className = 'w11-oobe-field';
     const input = document.createElement('input');
-    input.type = 'password';
-    input.className = 'w11-oobe-input';
+    input.type = 'text';
+    input.className = 'w11-oobe-input w11-secret-input';
     input.placeholder = placeholderText;
     input.value = initialValue;
-    input.autocomplete = 'new-password';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('autocorrect', 'off');
+    input.setAttribute('autocapitalize', 'off');
+    input.setAttribute('data-lpignore', 'true');
+    input.setAttribute('data-1p-ignore', 'true');
+    input.setAttribute('data-bwignore', 'true');
+    input.setAttribute('data-form-type', 'other');
 
     const eye = document.createElement('button');
     eye.type = 'button';
@@ -435,10 +442,10 @@ export function showWin11Oobe(
     eye.hidden = initialValue.length === 0;
     eye.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      input.type = 'text';
+      input.classList.add('is-revealed');
     });
     const hide = () => {
-      input.type = 'password';
+      input.classList.remove('is-revealed');
     };
     eye.addEventListener('pointerup', hide);
     eye.addEventListener('pointerleave', hide);

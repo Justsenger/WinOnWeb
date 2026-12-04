@@ -99,8 +99,20 @@ export function createDesktopContext(root: HTMLElement) {
   let virtualHwUnsub: (() => void) | null = null;
   let initialHwProbeStarted = false;
   let toastStackEl: HTMLElement | null = null;
+  const notificationLog: Array<{ id: number; source: string; title: string; body?: string; time: string }> = [];
+  let nextNotificationId = 1;
+
+  function clearNotifications() {
+    notificationLog.length = 0;
+    store.notify();
+  }
 
   function showDesktopToast(sourceName: string, title: string, body?: string) {
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    notificationLog.unshift({ id: nextNotificationId++, source: sourceName, title, body, time });
+    if (notificationLog.length > 20) notificationLog.length = 20;
+
     if (!toastStackEl) {
       toastStackEl = document.createElement('div');
       toastStackEl.className = 'w11-toast-stack';
@@ -311,8 +323,21 @@ export function createDesktopContext(root: HTMLElement) {
       {
         getTheme: () => store.state.theme,
         setTheme: (theme) => store.setTheme(theme),
-        getVolume: () => store.state.volume,
-        setVolume: (value) => store.setVolume(value),
+        getAccentColor: () => store.state.accentId,
+        setAccentColor: (accentId) => store.setAccentColor(accentId),
+        getMicaEnabled: () => store.state.micaEnabled,
+        setMicaEnabled: (enabled) => store.setMicaEnabled(enabled),
+        getWallpaperId: () => store.state.wallpaperId,
+        setWallpaper: (wallpaperId, customDataUrl) => store.setWallpaper(wallpaperId, customDataUrl),
+        getNightLight: () => store.state.toggles.nightLight,
+        setNightLight: (enabled) => store.setNightLight(enabled),
+        getMuted: () => store.state.muted,
+        setMuted: (muted) => store.setMuted(muted),
+        getVolume: () => (store.state.muted ? 0 : store.state.volume),
+        setVolume: (value) => {
+          if (value > 0 && store.state.muted) store.setMuted(false);
+          store.setVolume(value);
+        },
         getBrightness: () => store.state.brightness,
         setBrightness: (value) => store.setBrightness(value),
         getIconSize: () => store.state.iconSize,
@@ -480,14 +505,15 @@ export function createDesktopContext(root: HTMLElement) {
   }
 
   function syncAppBroadcasts() {
-    if (lastRenderedVolume !== store.state.volume) {
-      lastRenderedVolume = store.state.volume;
+    const effectiveVol = store.state.muted ? 0 : store.state.volume;
+    if (lastRenderedVolume !== effectiveVol) {
+      lastRenderedVolume = effectiveVol;
       mountedApps.forEach((entry) => {
-        entry.lifecycle.onVolumeChange?.(store.state.volume);
+        entry.lifecycle.onVolumeChange?.(effectiveVol);
       });
     }
 
-    const prefsSig = `${store.state.theme}|${store.state.iconSize}|${store.state.autoArrange}|${store.state.alignToGrid}`;
+    const prefsSig = `${store.state.theme}|${store.state.accentId}|${store.state.wallpaperId}|${store.state.micaEnabled}|${store.state.toggles.nightLight}|${store.state.muted}|${store.state.brightness}|${store.state.iconSize}|${store.state.autoArrange}|${store.state.alignToGrid}`;
     if (lastPrefsSignature !== prefsSig) {
       lastPrefsSignature = prefsSig;
       mountedApps.forEach((entry) => {
@@ -526,6 +552,8 @@ export function createDesktopContext(root: HTMLElement) {
     clockDateEl,
     imeBtnEl,
     virtualStorage,
+    virtualHw,
+    shellApi,
     escapeHtml,
     windowElements,
     mountedApps,
@@ -544,6 +572,9 @@ export function createDesktopContext(root: HTMLElement) {
     renderOverlays,
     createBoundShellApi,
     showDesktopToast,
+    notificationLog,
+    clearNotifications,
+    toggleDesktopFullscreen,
     launchShellItem,
     syncAppBroadcasts,
     root,

@@ -172,6 +172,16 @@ export interface OpenedAppRecord {
 export interface WinAppShellApi {
   getTheme(): ThemeMode;
   setTheme(theme: ThemeMode): void;
+  getAccentColor(): string;
+  setAccentColor(accentId: string): void;
+  getMicaEnabled(): boolean;
+  setMicaEnabled(enabled: boolean): void;
+  getWallpaperId(): string;
+  setWallpaper(wallpaperId: string, customDataUrl?: string): void;
+  getNightLight(): boolean;
+  setNightLight(enabled: boolean): void;
+  getMuted(): boolean;
+  setMuted(muted: boolean): void;
   getVolume(): number;
   setVolume(volume: number): void;
   getBrightness(): number;

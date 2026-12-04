@@ -71,7 +71,7 @@
   border-radius: 4px;
   background: transparent;
   color: #323130;
-  cursor: pointer;
+  cursor: default;
   z-index: 2;
 }
 
@@ -89,7 +89,8 @@
 .w11-oobe-main {
   display: flex;
   flex-direction: column;
-  padding: 46px 44px 28px 20px;
+  min-height: 0;
+  padding: 44px 44px 28px 20px;
   overflow-y: auto;
 }
 
@@ -164,6 +165,8 @@
 .w11-oobe-input:focus {
   border-color: #d6d6d6;
   border-bottom: 2px solid #0067c0;
+  outline: none;
+  box-shadow: none;
 }
 
 .w11-oobe-select:focus {
@@ -183,7 +186,7 @@
   background: transparent;
   color: #605e5c;
   font-size: 12px;
-  cursor: pointer;
+  cursor: default;
   display: grid;
   place-items: center;
 }
@@ -226,7 +229,7 @@
   font-family: inherit;
   font-size: 13px;
   font-weight: 400;
-  cursor: pointer;
+  cursor: default;
   transition: background 0.12s ease;
 }
 
@@ -281,7 +284,7 @@
   border-radius: 5px;
   background: transparent;
   color: inherit;
-  cursor: pointer;
+  cursor: default;
   transition: background 0.12s ease, border-color 0.12s ease;
 }
 
@@ -319,7 +322,7 @@
   color: inherit;
   font-family: inherit;
   font-size: 12.5px;
-  cursor: pointer;
+  cursor: default;
   text-align: left;
 }
 
@@ -489,7 +492,7 @@
   background: transparent;
   color: rgba(255, 255, 255, 0.78);
   font-size: 12px;
-  cursor: pointer;
+  cursor: default;
   padding: 2px 6px;
   border-radius: 4px;
 }

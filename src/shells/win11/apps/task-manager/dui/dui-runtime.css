@@ -140,7 +140,7 @@
   background: transparent;
   color: var(--dui-fg-primary);
   text-align: left;
-  cursor: pointer;
+  cursor: default;
   flex-shrink: 0;
 }
 
@@ -578,7 +578,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  cursor: pointer;
+  cursor: default;
   border-radius: 2px;
 }
 

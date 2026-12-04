@@ -66,7 +66,28 @@ function installWowGuestResources() {
     );
     for (const name of ['pointerup', 'pointercancel'])
       addEventListener(name, (e) => pointers.delete(e.pointerId), true);
-    addEventListener('keydown', (e) => held.set(e.code, { key: e.key, code: e.code }), true);
+    addEventListener(
+      'keydown',
+      (e) => {
+        if (
+          !e.repeat &&
+          e.key === 'Enter' &&
+          e.altKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.shiftKey &&
+          parent &&
+          parent !== window
+        ) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          parent.postMessage({ protocol: 'wow/v1', type: 'probe-toggle-fullscreen' }, '*');
+          return;
+        }
+        held.set(e.code, { key: e.key, code: e.code });
+      },
+      true,
+    );
     addEventListener('keyup', (e) => held.delete(e.code), true);
     const release = () => {
       const target = document.activeElement ?? document;

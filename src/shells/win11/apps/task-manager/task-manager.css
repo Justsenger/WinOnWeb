@@ -41,18 +41,21 @@
   gap: 8px;
 }
 
-/* Win11 任务管理器 1:1 原图像素对齐 */
+/* Win11 任务管理器 1:1 原图像素对齐（支持真实 Mica 透色） */
 .w11-window[data-app='task-manager'] {
-  background: #202020;
   color: #f3f3f3;
 }
 
 .w11-shell .w11-window[data-app='task-manager'] .w11-win-titlebar {
   height: 45px !important;
   padding-left: 16px !important;
-  background: #202020 !important;
+  background: #202022 !important;
   color: #ffffff;
   border-bottom: none;
+}
+
+.w11-shell .w11-window[data-app='task-manager'].is-active .w11-win-titlebar {
+  background: transparent !important;
 }
 
 .w11-shell .w11-window[data-app='task-manager']:not(.is-active) .w11-win-titlebar {
@@ -103,18 +106,18 @@
 
 .w11-window[data-app='task-manager'] .w11-win-body {
   overflow: hidden;
-  background: #202020;
+  background: transparent !important;
 }
 
 .w11-tm-shell {
   display: flex;
   height: 100%;
   min-height: 0;
-  background: #202020;
+  background: transparent;
   color: #f3f3f3;
   font-size: 12px;
   font-weight: 400;
-  font-family: 'Microsoft YaHei UI', sans-serif;
+  font-family: 'Segoe UI Variable Text', 'Microsoft YaHei UI', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -140,7 +143,7 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 8px 4px 7px;
-  background: #202020;
+  background: transparent;
   transition: width 0.14s ease;
 }
 
@@ -169,7 +172,7 @@
   border-radius: 4px;
   background: transparent;
   color: #ffffff;
-  cursor: pointer;
+  cursor: default;
   text-align: left;
   overflow: hidden;
   white-space: nowrap;
@@ -255,10 +258,10 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #191919;
+  background: rgba(25, 25, 28, 0.90);
   border-top-left-radius: 8px;
-  border-top: 1px solid #222222;
-  border-left: 1px solid #222222;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .w11-tm-topbar {
@@ -324,7 +327,7 @@
   background: transparent;
   color: #ffffff;
   font-size: 12px;
-  cursor: pointer;
+  cursor: default;
   white-space: nowrap;
 }
 
@@ -352,7 +355,7 @@
   border-radius: 4px;
   background: transparent;
   color: #ffffff;
-  cursor: pointer;
+  cursor: default;
   display: grid;
   place-items: center;
 }
@@ -406,7 +409,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
+  cursor: default;
   user-select: none;
   box-sizing: border-box;
   min-width: 0;
@@ -430,7 +433,7 @@
 
 .w11-tm-proc-row {
   border-bottom: none;
-  cursor: pointer;
+  cursor: default;
 }
 
 .w11-tm-proc-row:hover {
@@ -550,7 +553,7 @@
   background: transparent;
   color: rgba(255, 255, 255, 0.65);
   font-size: 11px;
-  cursor: pointer;
+  cursor: default;
   display: grid;
   place-items: center;
 }
@@ -640,7 +643,7 @@
   line-height: 1;
   display: inline-grid;
   place-items: center;
-  cursor: pointer;
+  cursor: default;
   flex-shrink: 0;
 }
 
@@ -767,7 +770,7 @@
   color: #60cdff;
   font-size: 12px;
   padding: 0;
-  cursor: pointer;
+  cursor: default;
 }
 
 .w11-tm-link-btn:hover {
@@ -824,7 +827,7 @@
   background: transparent;
   color: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
 }
 
 .w11-tm-set-exp-head:hover {
@@ -879,7 +882,7 @@
   gap: 10px;
   font-size: 13px;
   color: #ececec;
-  cursor: pointer;
+  cursor: default;
 }
 
 .w11-tm-set-check input {

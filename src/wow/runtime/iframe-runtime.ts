@@ -99,6 +99,10 @@ export function mountIframeApp(options: FrameOptions) {
       challenge();
       return;
     }
+    if (d.type === 'probe-toggle-fullscreen') {
+      options.setFullscreen?.(!frame.hasAttribute('data-wow-fullscreen'));
+      return;
+    }
     if (
       peer ||
       !generation ||

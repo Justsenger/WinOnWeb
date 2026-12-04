@@ -22,6 +22,7 @@ import type {
 const BUILTIN_APP_MODULES: Record<string, WinAppModule> = {
   'this-pc': explorerApp,
   explorer: explorerApp,
+  'recycle-bin': explorerApp,
   'task-manager': taskManagerApp,
   settings: settingsApp,
   'storage-lab': storageLabApp,

@@ -4,8 +4,10 @@ import {
   resetPasswordWithAnswers,
   subscribeAccount,
   verifyAccountPassword,
+  verifySecurityAnswers,
   type PublicAccountState,
 } from '../../../wow/kernel/account';
+import { UI_ICONS } from './icons';
 import type { DesktopContext } from './desktop-context';
 import { showWin11Oobe } from './oobe';
 
@@ -16,12 +18,13 @@ export function createLockScreen(context: DesktopContext) {
   const curtainEl = root.querySelector<HTMLElement>('[data-lock-curtain]');
   const signinUserEl = root.querySelector<HTMLElement>('[data-signin-username]');
   const startUserEl = root.querySelector<HTMLElement>('[data-start-username]');
-  const formEl = root.querySelector<HTMLFormElement>('[data-signin-form]');
+  const formEl = root.querySelector<HTMLElement>('[data-signin-form]');
   const pwdBoxEl = root.querySelector<HTMLElement>('[data-signin-pwd-box]');
   const nopwdBtn = root.querySelector<HTMLButtonElement>('[data-signin-nopwd-btn]');
   const resetBtn = root.querySelector<HTMLButtonElement>('[data-signin-reset-btn]');
-  const resetPanelEl = root.querySelector<HTMLFormElement>('[data-signin-reset-panel]');
+  const resetPanelEl = root.querySelector<HTMLElement>('[data-signin-reset-panel]');
   const inputEl = root.querySelector<HTMLInputElement>('[data-signin-input]');
+  const submitBtn = root.querySelector<HTMLButtonElement>('[data-signin-submit]');
   const eyeBtn = root.querySelector<HTMLButtonElement>('[data-signin-eye]');
   const errorEl = root.querySelector<HTMLElement>('[data-signin-error]');
   const okBtn = root.querySelector<HTMLButtonElement>('[data-signin-ok]');
@@ -34,12 +37,16 @@ export function createLockScreen(context: DesktopContext) {
 
   let mode: 'oobe' | 'unlocked' | 'locked' | 'signin' | 'resetting' | 'welcoming' = 'unlocked';
   let timerId: number | null = null;
+  let submitting = false;
+  let errorShownAt = 0;
   let oobeCtrl: { isOpen: () => boolean } | null = null;
   const SESSION_KEY = 'shell:session-unlocked';
 
   function syncAccountLabels(account: PublicAccountState) {
     if (signinUserEl) signinUserEl.textContent = account.username;
     if (startUserEl) startUserEl.textContent = account.username;
+    const cardUserEl = root.querySelector<HTMLElement>('[data-start-account-name]');
+    if (cardUserEl) cardUserEl.textContent = account.username;
     if (pwdBoxEl) pwdBoxEl.hidden = !account.hasPassword;
     if (nopwdBtn) nopwdBtn.hidden = account.hasPassword;
     if (resetBtn) resetBtn.hidden = !(account.hasPassword && account.questions.length === 3);
@@ -65,9 +72,12 @@ export function createLockScreen(context: DesktopContext) {
   };
 
   const showError = () => {
+    submitting = false;
+    errorShownAt = performance.now();
+    if (welcomeEl) welcomeEl.hidden = true;
     if (formEl) formEl.hidden = true;
     if (errorEl) errorEl.hidden = false;
-    window.setTimeout(() => okBtn?.focus(), 20);
+    window.setTimeout(() => okBtn?.focus(), 60);
   };
 
   const resetFromError = () => {
@@ -75,7 +85,7 @@ export function createLockScreen(context: DesktopContext) {
     if (formEl) formEl.hidden = false;
     if (inputEl) {
       inputEl.value = '';
-      inputEl.type = 'password';
+      inputEl.classList.remove('is-revealed');
       if (eyeBtn) eyeBtn.hidden = true;
       window.setTimeout(() => inputEl.focus(), 20);
     }
@@ -86,13 +96,14 @@ export function createLockScreen(context: DesktopContext) {
       window.clearTimeout(timerId);
       timerId = null;
     }
+    submitting = false;
     try {
       sessionPreferences.removeItem(SESSION_KEY);
     } catch {}
     mode = target;
     if (inputEl) {
       inputEl.value = '';
-      inputEl.type = 'password';
+      inputEl.classList.remove('is-revealed');
     }
     if (eyeBtn) eyeBtn.hidden = true;
     if (welcomeTextEl) welcomeTextEl.textContent = '欢迎';
@@ -105,6 +116,7 @@ export function createLockScreen(context: DesktopContext) {
 
   const unlockSuccess = () => {
     if (timerId) window.clearTimeout(timerId);
+    submitting = false;
     mode = 'welcoming';
     if (welcomeTextEl) welcomeTextEl.textContent = '欢迎';
     syncUi();
@@ -115,7 +127,7 @@ export function createLockScreen(context: DesktopContext) {
       } catch {}
       syncUi();
       timerId = null;
-    }, 520);
+    }, 1650);
   };
 
   const restartCycle = () => {
@@ -125,7 +137,7 @@ export function createLockScreen(context: DesktopContext) {
     syncUi();
     timerId = window.setTimeout(() => {
       showLock('locked');
-    }, 850);
+    }, 2000);
   };
 
   function openResetPanel() {
@@ -133,71 +145,155 @@ export function createLockScreen(context: DesktopContext) {
     const account = getAccountState();
     if (account.questions.length !== 3) return;
     mode = 'resetting';
-    resetPanelEl.replaceChildren();
 
-    const heading = document.createElement('p');
-    heading.className = 'w11-signin-error-msg';
-    heading.style.margin = '0 0 4px';
-    heading.textContent = '回答以下 3 个安全问题以重置密码';
+    let verifiedAnswers: string[] = [];
 
-    const answerInputs: HTMLInputElement[] = [];
-    account.questions.forEach((q, idx) => {
-      const label = document.createElement('div');
-      label.style.cssText = 'font-size:12px;color:rgba(255,255,255,0.86);text-align:left;';
-      label.textContent = `${idx + 1}. ${q}`;
-      const ans = document.createElement('input');
-      ans.type = 'text';
-      ans.className = 'w11-signin-input';
-      ans.style.cssText = 'background:rgba(24,24,24,0.8);border:1px solid rgba(255,255,255,0.28);border-radius:4px;height:34px;padding:0 10px;';
-      ans.placeholder = '输入答案';
-      answerInputs.push(ans);
-      resetPanelEl.append(label, ans);
-    });
-
-    const newPwd = document.createElement('input');
-    newPwd.type = 'password';
-    newPwd.className = 'w11-signin-input';
-    newPwd.style.cssText = 'background:rgba(24,24,24,0.8);border:1px solid rgba(255,255,255,0.28);border-radius:4px;height:34px;padding:0 10px;margin-top:4px;';
-    newPwd.placeholder = '新密码（留空则清除密码）';
-
-    const errMsg = document.createElement('div');
-    errMsg.style.cssText = 'min-height:16px;font-size:12px;color:#ff99a4;text-align:left;';
-
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-top:4px;';
-    const cancelBtn = document.createElement('button');
-    cancelBtn.type = 'button';
-    cancelBtn.className = 'w11-signin-ok-btn';
-    cancelBtn.textContent = '取消';
-    cancelBtn.addEventListener('click', () => {
-      mode = 'signin';
-      syncUi();
-      window.setTimeout(() => inputEl?.focus(), 20);
-    });
-    const saveBtn = document.createElement('button');
-    saveBtn.type = 'submit';
-    saveBtn.className = 'w11-signin-ok-btn';
-    saveBtn.textContent = '重置并登录';
-    row.append(cancelBtn, saveBtn);
-
-    resetPanelEl.prepend(heading);
-    resetPanelEl.append(newPwd, errMsg, row);
-
-    resetPanelEl.onsubmit = async (e) => {
-      e.preventDefault();
-      const ok = await resetPasswordWithAnswers(
-        answerInputs.map((i) => i.value),
-        newPwd.value,
-      );
-      if (!ok) {
-        errMsg.textContent = '安全问题答案不正确，请重试。';
-        return;
+    const makeWin11InputBox = (
+      secret: boolean,
+      placeholder: string,
+      withSubmitArrow: boolean,
+      onSubmit: () => void,
+    ) => {
+      const box = document.createElement('div');
+      box.className = 'w11-signin-input-box w11-reset-input-box';
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = secret ? 'w11-signin-input w11-secret-input' : 'w11-signin-input';
+      inp.placeholder = placeholder;
+      inp.autocomplete = 'off';
+      inp.spellcheck = false;
+      inp.setAttribute('autocorrect', 'off');
+      inp.setAttribute('autocapitalize', 'off');
+      inp.setAttribute('data-lpignore', 'true');
+      inp.setAttribute('data-1p-ignore', 'true');
+      inp.setAttribute('data-bwignore', 'true');
+      inp.setAttribute('data-form-type', 'other');
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          onSubmit();
+        }
+      });
+      box.append(inp);
+      if (withSubmitArrow) {
+        const submit = document.createElement('button');
+        submit.type = 'button';
+        submit.className = 'w11-signin-submit';
+        submit.title = '下一步';
+        submit.setAttribute('aria-label', '下一步');
+        submit.innerHTML = UI_ICONS.forwardArrow;
+        submit.addEventListener('click', onSubmit);
+        box.append(submit);
       }
-      unlockSuccess();
+      return { box, inp };
+    };
+
+    const renderStep1 = (errorText = '') => {
+      resetPanelEl.replaceChildren();
+      const answerInputs: HTMLInputElement[] = [];
+
+      const submitStep1 = async () => {
+        const vals = answerInputs.map((i) => i.value);
+        const ok = await verifySecurityAnswers(vals);
+        if (!ok) {
+          errEl.textContent = '答案不正确。请重试。';
+          errEl.hidden = false;
+          answerInputs[0]?.focus();
+          return;
+        }
+        verifiedAnswers = vals;
+        renderStep2();
+      };
+
+      account.questions.forEach((q, idx) => {
+        const field = document.createElement('div');
+        field.className = 'w11-reset-field';
+        const label = document.createElement('div');
+        label.className = 'w11-reset-q';
+        label.textContent = q;
+        const { box, inp } = makeWin11InputBox(false, '输入答案', idx === 2, () => {
+          if (idx < 2) {
+            answerInputs[idx + 1]?.focus();
+          } else {
+            void submitStep1();
+          }
+        });
+        answerInputs.push(inp);
+        field.append(label, box);
+        resetPanelEl.append(field);
+      });
+
+      const errEl = document.createElement('div');
+      errEl.className = 'w11-reset-err';
+      errEl.textContent = errorText;
+      errEl.hidden = !errorText;
+
+      const cancelLink = document.createElement('button');
+      cancelLink.type = 'button';
+      cancelLink.className = 'w11-signin-tip';
+      cancelLink.textContent = '取消';
+      cancelLink.addEventListener('click', () => {
+        mode = 'signin';
+        syncUi();
+        window.setTimeout(() => inputEl?.focus(), 20);
+      });
+
+      resetPanelEl.append(errEl, cancelLink);
+      window.setTimeout(() => answerInputs[0]?.focus(), 30);
+    };
+
+    const renderStep2 = () => {
+      resetPanelEl.replaceChildren();
+      let pwd1!: HTMLInputElement;
+      let pwd2!: HTMLInputElement;
+
+      const submitStep2 = async () => {
+        if (pwd1.value !== pwd2.value) {
+          errEl.textContent = '两次输入的密码不匹配。请重试。';
+          errEl.hidden = false;
+          pwd2.focus();
+          return;
+        }
+        const ok = await resetPasswordWithAnswers(verifiedAnswers, pwd1.value);
+        if (!ok) {
+          renderStep1('验证状态已失效，请重新回答。');
+          return;
+        }
+        unlockSuccess();
+      };
+
+      const field1 = document.createElement('div');
+      field1.className = 'w11-reset-field';
+      const created1 = makeWin11InputBox(true, '新密码', false, () => pwd2.focus());
+      pwd1 = created1.inp;
+      field1.append(created1.box);
+
+      const field2 = document.createElement('div');
+      field2.className = 'w11-reset-field';
+      const created2 = makeWin11InputBox(true, '确认密码', true, () => void submitStep2());
+      pwd2 = created2.inp;
+      field2.append(created2.box);
+
+      const errEl = document.createElement('div');
+      errEl.className = 'w11-reset-err';
+      errEl.hidden = true;
+
+      const cancelLink = document.createElement('button');
+      cancelLink.type = 'button';
+      cancelLink.className = 'w11-signin-tip';
+      cancelLink.textContent = '取消';
+      cancelLink.addEventListener('click', () => {
+        mode = 'signin';
+        syncUi();
+        window.setTimeout(() => inputEl?.focus(), 20);
+      });
+
+      resetPanelEl.append(field1, field2, errEl, cancelLink);
+      window.setTimeout(() => pwd1.focus(), 30);
     };
 
     syncUi();
-    window.setTimeout(() => answerInputs[0]?.focus(), 30);
+    renderStep1();
   }
 
   curtainEl?.addEventListener('click', () => {
@@ -221,26 +317,69 @@ export function createLockScreen(context: DesktopContext) {
 
   eyeBtn?.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    if (inputEl) inputEl.type = 'text';
+    inputEl?.classList.add('is-revealed');
   });
   const hidePassword = () => {
-    if (inputEl) inputEl.type = 'password';
+    inputEl?.classList.remove('is-revealed');
   };
   eyeBtn?.addEventListener('pointerup', hidePassword);
   eyeBtn?.addEventListener('pointerleave', hidePassword);
 
-  formEl?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (mode !== 'signin') return;
+  const submitSignIn = async () => {
+    if (mode !== 'signin' || submitting) return;
+    if (errorEl && !errorEl.hidden) return;
+    submitting = true;
     const val = inputEl?.value ?? '';
-    if (await verifyAccountPassword(val)) {
+    const ok = await verifyAccountPassword(val);
+    if (mode !== 'signin') {
+      submitting = false;
+      return;
+    }
+    if (ok) {
       unlockSuccess();
     } else {
-      showError();
+      // Brief native Win11 verification beat (~360ms) before showing the error + 确定 screen;
+      // also prevents Enter keyup from accidentally dismissing the newly focused 确定 button.
+      if (formEl) formEl.hidden = true;
+      if (welcomeTextEl) {
+        welcomeTextEl.textContent = '';
+        welcomeTextEl.hidden = true;
+      }
+      if (welcomeEl) welcomeEl.hidden = false;
+      timerId = window.setTimeout(() => {
+        timerId = null;
+        if (welcomeTextEl) {
+          welcomeTextEl.hidden = false;
+          welcomeTextEl.textContent = '欢迎';
+        }
+        if (mode === 'signin') {
+          showError();
+        } else {
+          submitting = false;
+        }
+      }, 360);
+    }
+  };
+
+  submitBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    void submitSignIn();
+  });
+
+  inputEl?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      e.stopPropagation();
+      void submitSignIn();
     }
   });
 
-  okBtn?.addEventListener('click', resetFromError);
+  okBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    resetFromError();
+  });
 
   imeBtn?.addEventListener('click', () => {
     const next = imeBtn.textContent === '英' ? '中' : '英';
@@ -325,9 +464,20 @@ export function createLockScreen(context: DesktopContext) {
         return true;
       }
       if (mode === 'signin') {
-        if (errorEl && !errorEl.hidden && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) {
+        if (errorEl && !errorEl.hidden) {
+          if (e.repeat || performance.now() - errorShownAt < 250) {
+            e.preventDefault();
+            return true;
+          }
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+            e.preventDefault();
+            resetFromError();
+            return true;
+          }
+          return true;
+        }
+        if (submitting) {
           e.preventDefault();
-          resetFromError();
           return true;
         }
         if (e.key === 'Escape') {

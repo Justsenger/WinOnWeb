@@ -72,8 +72,8 @@ export const storageLabApp: WinAppModule = {
             </div>
             <div style="display:flex;gap:8px;flex-shrink:0;">
               <button type="button" data-slab-action="monitor">${monitor ? '停止监视' : '监视存储用量'}</button>
-              <button type="button" data-slab-action="refresh" ${busy ? 'disabled' : ''} style="padding:6px 12px;border-radius:4px;border:1px solid rgba(255,255,255,0.16);background:#2b2b2b;color:#fff;cursor:pointer;font-size:12px;">刷新配额探测</button>
-              <button type="button" data-slab-action="open-tm" style="padding:6px 12px;border-radius:4px;border:1px solid #0078d4;background:#0078d4;color:#fff;cursor:pointer;font-size:12px;">打开任务管理器</button>
+              <button type="button" data-slab-action="refresh" ${busy ? 'disabled' : ''} style="padding:6px 12px;border-radius:4px;border:1px solid rgba(255,255,255,0.16);background:#2b2b2b;color:#fff;cursor: default;font-size:12px;">刷新配额探测</button>
+              <button type="button" data-slab-action="open-tm" style="padding:6px 12px;border-radius:4px;border:1px solid #0078d4;background:#0078d4;color:#fff;cursor: default;font-size:12px;">打开任务管理器</button>
             </div>
           </div>
 
@@ -110,10 +110,10 @@ export const storageLabApp: WinAppModule = {
                   </p>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0;">
-                  <button type="button" data-slab-action="notif-then-persist" ${busy ? 'disabled' : ''} style="padding:7px 12px;border-radius:4px;border:1px solid rgba(246,185,77,0.5);background:rgba(246,185,77,0.14);color:#fcd34d;cursor:pointer;font-size:12px;">
+                  <button type="button" data-slab-action="notif-then-persist" ${busy ? 'disabled' : ''} style="padding:7px 12px;border-radius:4px;border:1px solid rgba(246,185,77,0.5);background:rgba(246,185,77,0.14);color:#fcd34d;cursor: default;font-size:12px;">
                     1. 先申请通知权限弹窗
                   </button>
-                  <button type="button" data-slab-action="persist" ${busy ? 'disabled' : ''} style="padding:7px 14px;border-radius:4px;border:1px solid #38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;cursor:pointer;font-size:12.5px;font-weight:600;">
+                  <button type="button" data-slab-action="persist" ${busy ? 'disabled' : ''} style="padding:7px 14px;border-radius:4px;border:1px solid #38bdf8;background:rgba(56,189,248,0.16);color:#7dd3fc;cursor: default;font-size:12.5px;font-weight:600;">
                     2. 调用 storage.persist()
                   </button>
                 </div>
@@ -129,7 +129,7 @@ export const storageLabApp: WinAppModule = {
                   </p>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0;">
-                  <button type="button" data-slab-action="clear-opfs" ${busy || !opfsSupported ? 'disabled' : ''} style="padding:7px 14px;border-radius:4px;border:1px solid rgba(255,107,107,0.55);background:rgba(255,107,107,0.18);color:#ff9b9b;cursor:pointer;font-size:12.5px;font-weight:600;">
+                  <button type="button" data-slab-action="clear-opfs" ${busy || !opfsSupported ? 'disabled' : ''} style="padding:7px 14px;border-radius:4px;border:1px solid rgba(255,107,107,0.55);background:rgba(255,107,107,0.18);color:#ff9b9b;cursor: default;font-size:12.5px;font-weight:600;">
                     清空 OPFS 测试块 (${esc(formatBytes(opfsTotalBytes))})
                   </button>
                 </div>
@@ -158,7 +158,7 @@ export const storageLabApp: WinAppModule = {
                     • <strong>看不到的内容</strong>：标准出于隐私保护，<strong>不提供整个物理分区（如整个 D: 盘）的剩余可用容量 API</strong>，且系统保护目录（如 <code>C:\\Windows</code>、<code>AppData</code>）会被浏览器拦截禁止选择。
                   </p>
                 </div>
-                <button type="button" data-slab-action="mount-host" ${busy || !fsAccessSupported ? 'disabled' : ''} style="padding:7px 14px;border-radius:4px;border:1px solid #c084fc;background:rgba(192,132,252,0.16);color:#d8b4fe;cursor:pointer;font-size:12.5px;font-weight:600;flex-shrink:0;">
+                <button type="button" data-slab-action="mount-host" ${busy || !fsAccessSupported ? 'disabled' : ''} style="padding:7px 14px;border-radius:4px;border:1px solid #c084fc;background:rgba(192,132,252,0.16);color:#d8b4fe;cursor: default;font-size:12.5px;font-weight:600;flex-shrink:0;">
                   ${fsAccessSupported ? '选择本机文件夹挂载为 D: 盘...' : '当前浏览器不支持 本地目录选择器'}
                 </button>
               </div>
@@ -174,7 +174,7 @@ export const storageLabApp: WinAppModule = {
                           <span style="color:#8ce980;">递归统计：${hostDir.recursiveFileCount} 个文件 / ${hostDir.recursiveDirCount} 个子目录，共占用 <strong>${esc(formatBytes(hostDir.recursiveTotalBytes))}</strong></span>
                           ${
                             hostDir.dirStack.length > 1
-                              ? `<button type="button" data-slab-action="host-up" style="padding:3px 9px;border-radius:4px;border:1px solid rgba(255,255,255,0.2);background:#2d2d2d;color:#fff;cursor:pointer;font-size:11.5px;">↑ 返回上级目录</button>`
+                              ? `<button type="button" data-slab-action="host-up" style="padding:3px 9px;border-radius:4px;border:1px solid rgba(255,255,255,0.2);background:#2d2d2d;color:#fff;cursor: default;font-size:11.5px;">↑ 返回上级目录</button>`
                               : ''
                           }
                         </div>
@@ -196,7 +196,7 @@ export const storageLabApp: WinAppModule = {
                                   : hostDir.entries
                                       .map(
                                         (e, idx) => `
-                                          <tr data-host-idx="${idx}" style="cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.04);">
+                                          <tr data-host-idx="${idx}" style="cursor: default;border-bottom:1px solid rgba(255,255,255,0.04);">
                                             <td style="padding:5px 6px;color:${e.kind === 'directory' ? '#7dd3fc' : '#f3f3f3'};">${e.kind === 'directory' ? '📁' : '📄'} ${esc(e.name)}</td>
                                             <td style="padding:5px 6px;text-align:right;color:#bbb;">${e.kind === 'file' ? esc(formatBytes(e.sizeBytes)) : '—'}</td>
                                             <td style="padding:5px 6px;text-align:right;color:#888;">${e.lastModified ? new Date(e.lastModified).toLocaleString('zh-CN', { hour12: false }) : '—'}</td>

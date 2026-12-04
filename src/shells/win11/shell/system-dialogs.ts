@@ -118,7 +118,7 @@ export async function openSystemFileDialog(
             ${quickRoots
               .map(
                 (q) => `
-                  <button type="button" data-fp-nav="${esc(q.path)}" style="display:flex;align-items:center;gap:7px;padding:6px 8px;border:none;border-radius:4px;background:${currentPath === q.path ? 'rgba(76,194,255,0.18)' : 'transparent'};color:#f3f3f3;font-size:12px;text-align:left;cursor:pointer;">
+                  <button type="button" data-fp-nav="${esc(q.path)}" style="display:flex;align-items:center;gap:7px;padding:6px 8px;border:none;border-radius:4px;background:${currentPath === q.path ? 'rgba(76,194,255,0.18)' : 'transparent'};color:#f3f3f3;font-size:12px;text-align:left;cursor: default;">
                     <img src="${q.icon}" alt="" width="15" height="15" style="flex-shrink:0;" />
                     <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(q.label)}</span>
                   </button>

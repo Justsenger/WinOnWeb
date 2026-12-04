@@ -20,7 +20,7 @@ const { hostConfig = null } = Astro.props;
   <div class="w11-snap-preview" data-snap-preview></div>
   <div class="w11-windows-layer" data-windows-layer></div>
 
-  <!-- 开始菜单 -->
+  <!-- 开始菜单（自适应视口高度防溢出 + 1:1 Win11 原生比例与电源图标菜单） -->
   <section class="w11-flyout w11-start-menu" data-start-menu aria-label="开始菜单">
     <div class="w11-start-search-wrap">
       <span class="w11-start-search-icon" set:html={UI_ICONS.searchSmall} />
@@ -32,57 +32,86 @@ const { hostConfig = null } = Astro.props;
         autocomplete="off"
       />
     </div>
-    <div class="w11-start-section-head">
-      <span>已固定</span>
+    <div class="w11-start-body">
+      <div class="w11-start-section-head">
+        <span data-start-section-title>已固定</span>
+        <button type="button" class="w11-start-pill-btn" data-start-all-toggle>
+          <span>所有应用</span><span aria-hidden="true">›</span>
+        </button>
+      </div>
+      <div class="w11-start-grid" data-start-grid></div>
+      <div class="w11-start-recommended-section" data-start-recommended-section>
+        <div class="w11-start-section-head">
+          <span>推荐的项目</span>
+        </div>
+        <div class="w11-start-recommended-grid" data-start-recommended></div>
+      </div>
     </div>
-    <div class="w11-start-grid" data-start-grid></div>
     <footer class="w11-start-footer">
-      <div class="w11-start-user">
-        <span class="w11-start-avatar" set:html={UI_ICONS.user} />
-        <span data-start-username>Administrator</span>
+      <div class="w11-start-user-wrap">
+        <button type="button" class="w11-start-user" data-start-user-btn aria-haspopup="menu" aria-expanded="false">
+          <span class="w11-start-avatar" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="8.2" r="4.1" />
+              <path d="M5.2 19.6C5.8 16.1 8.5 14.2 12 14.2C15.5 14.2 18.2 16.1 18.8 19.6C18.9 20.4 18.3 21 17.5 21H6.5C5.7 21 5.1 20.4 5.2 19.6Z" />
+            </svg>
+          </span>
+          <span data-start-username>Administrator</span>
+        </button>
+        <div class="w11-user-popover" data-start-user-menu hidden role="menu">
+          <div class="w11-user-popover__top">
+            <span class="w11-user-popover__brand">
+              <span class="w11-user-popover__logo" set:html={getAppIconSvg('start', 14)} />
+              <span>WinOnWeb</span>
+            </span>
+            <button type="button" class="w11-user-popover__signout" data-user-action="signout" role="menuitem">注销</button>
+          </div>
+          <div class="w11-user-popover__profile">
+            <span class="w11-user-popover__avatar" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="12" cy="8.2" r="4.1" />
+                <path d="M5.2 19.6C5.8 16.1 8.5 14.2 12 14.2C15.5 14.2 18.2 16.1 18.8 19.6C18.9 20.4 18.3 21 17.5 21H6.5C5.7 21 5.1 20.4 5.2 19.6Z" />
+              </svg>
+            </span>
+            <div class="w11-user-popover__meta">
+              <strong data-start-account-name>Administrator</strong>
+              <span>本地账户</span>
+              <button type="button" class="w11-user-popover__link" data-user-action="manage-account">管理我的账户</button>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="w11-start-power-wrap">
-        <button type="button" class="w11-icon-btn" data-start-power aria-haspopup="menu" aria-expanded="false" title="电源选项">
+        <button type="button" class="w11-icon-btn" data-start-power aria-haspopup="menu" aria-expanded="false" title="电源">
           <span set:html={UI_ICONS.power} />
         </button>
         <div class="w11-power-popover" data-start-power-menu hidden role="menu">
-          <button type="button" class="w11-power-item" data-power-action="lock" role="menuitem">锁定</button>
-          <button type="button" class="w11-power-item" data-power-action="signout" role="menuitem">注销</button>
-          <button type="button" class="w11-power-item" data-power-action="restart" role="menuitem">重启</button>
-          <div class="w11-power-divider"></div>
-          <button type="button" class="w11-power-item" data-power-action="reset-layout" role="menuitem">重置桌面布局</button>
+          <button type="button" class="w11-power-item" data-power-action="lock" role="menuitem">
+            <span class="w11-power-item__ico" set:html={UI_ICONS.lock} />
+            <span>锁定</span>
+          </button>
+          <button type="button" class="w11-power-item" data-power-action="sleep" role="menuitem">
+            <span class="w11-power-item__ico" set:html={UI_ICONS.moon} />
+            <span>睡眠</span>
+          </button>
+          <button type="button" class="w11-power-item" data-power-action="restart" role="menuitem">
+            <span class="w11-power-item__ico" set:html={UI_ICONS.restart} />
+            <span>重启</span>
+          </button>
         </div>
       </div>
     </footer>
   </section>
 
-  <!-- 快速设置面板 -->
+  <!-- 快速设置面板（1:1 对齐 Windows 11 原生三段式视觉样式，保留 100% 真实生效项） -->
   <section class="w11-flyout w11-quick-settings" data-quick-settings aria-label="快速设置">
-    <div class="w11-qs-body">
+    <div class="w11-qs-tiles-section">
       <div class="w11-qs-grid">
         <div class="w11-qs-cell">
-          <button type="button" class="w11-qs-tile" data-qs-toggle="wifi" aria-label="WLAN">
-            <span class="w11-qs-tile__icon" set:html={UI_ICONS.wifi} />
-          </button>
-          <span class="w11-qs-tile__label">WLAN</span>
-        </div>
-        <div class="w11-qs-cell">
-          <button type="button" class="w11-qs-tile" data-qs-toggle="bluetooth" aria-label="蓝牙">
-            <span class="w11-qs-tile__icon" set:html={UI_ICONS.bluetooth} />
-          </button>
-          <span class="w11-qs-tile__label">蓝牙</span>
-        </div>
-        <div class="w11-qs-cell">
-          <button type="button" class="w11-qs-tile" data-qs-toggle="airplane" aria-label="飞行模式">
-            <span class="w11-qs-tile__icon" set:html={UI_ICONS.airplane} />
-          </button>
-          <span class="w11-qs-tile__label">飞行模式</span>
-        </div>
-        <div class="w11-qs-cell">
-          <button type="button" class="w11-qs-tile" data-qs-toggle="theme" aria-label="深色外观">
+          <button type="button" class="w11-qs-tile" data-qs-toggle="theme" aria-label="深色模式">
             <span class="w11-qs-tile__icon" set:html={UI_ICONS.moon} />
           </button>
-          <span class="w11-qs-tile__label">深色外观</span>
+          <span class="w11-qs-tile__label">深色模式</span>
         </div>
         <div class="w11-qs-cell">
           <button type="button" class="w11-qs-tile" data-qs-toggle="nightLight" aria-label="夜间模式">
@@ -90,76 +119,95 @@ const { hostConfig = null } = Astro.props;
           </button>
           <span class="w11-qs-tile__label">夜间模式</span>
         </div>
+        <div class="w11-qs-cell">
+          <button type="button" class="w11-qs-tile" data-qs-toggle="fullscreen" aria-label="全屏体验">
+            <span class="w11-qs-tile__icon" set:html={UI_ICONS.fullscreenGlyph} />
+          </button>
+          <span class="w11-qs-tile__label">全屏体验</span>
+        </div>
+        <div class="w11-qs-cell">
+          <button type="button" class="w11-qs-tile" data-qs-toggle="mica" aria-label="Mica 材质">
+            <span class="w11-qs-tile__icon" set:html={UI_ICONS.micaGlyph} />
+          </button>
+          <span class="w11-qs-tile__label">Mica 材质</span>
+        </div>
+        <div class="w11-qs-cell">
+          <button type="button" class="w11-qs-tile" data-qs-toggle="mute" aria-label="静音">
+            <span class="w11-qs-tile__icon" set:html={UI_ICONS.volumeMute} />
+          </button>
+          <span class="w11-qs-tile__label">静音</span>
+        </div>
+        <div class="w11-qs-cell">
+          <button type="button" class="w11-qs-tile" data-qs-toggle="magnifier" aria-label="放大镜">
+            <span class="w11-qs-tile__icon" set:html={UI_ICONS.magnifierGlyph} />
+          </button>
+          <span class="w11-qs-tile__label">放大镜</span>
+        </div>
       </div>
-      <div class="w11-qs-sliders">
-        <label class="w11-qs-slider-row">
-          <span class="w11-qs-slider-icon" set:html={UI_ICONS.brightness} />
-          <input type="range" min="35" max="100" value="100" data-qs-brightness aria-label="屏幕亮度" />
-        </label>
-        <label class="w11-qs-slider-row">
-          <span class="w11-qs-slider-icon" set:html={UI_ICONS.volume} />
-          <input type="range" min="0" max="100" value="65" data-qs-volume aria-label="系统音量" />
-        </label>
+    </div>
+    <div class="w11-qs-sliders-section">
+      <div class="w11-qs-slider-row">
+        <span class="w11-qs-slider-icon" set:html={UI_ICONS.brightness} />
+        <input type="range" min="10" max="100" value="100" data-qs-brightness aria-label="屏幕亮度" />
+      </div>
+      <div class="w11-qs-slider-row">
+        <button type="button" class="w11-qs-slider-icon-btn" data-qs-vol-mute-btn title="静音/取消静音" aria-label="静音/取消静音">
+          <span set:html={UI_ICONS.volume} />
+        </button>
+        <input type="range" min="0" max="100" value="65" data-qs-volume aria-label="系统音量" />
+        <button type="button" class="w11-qs-slider-output" data-qs-audio-mixer title="声音输出与系统设置" aria-label="声音输出与系统设置">
+          <span set:html={UI_ICONS.audioMixer} />
+          <span class="w11-qs-slider-output__chev" set:html={UI_ICONS.chevronRight} />
+        </button>
       </div>
     </div>
     <footer class="w11-qs-footer">
-      <span class="w11-qs-battery">
-        <span set:html={UI_ICONS.battery} />
-        <span>92%</span>
+      <span class="w11-qs-battery" hidden>
+        <span class="w11-qs-battery__ico" data-qs-battery-ico set:html={UI_ICONS.battery} />
+        <span data-qs-battery-text></span>
       </span>
-      <button type="button" class="w11-icon-btn" data-qs-open-settings title="所有设置">
-        <span set:html={getAppIconSvg('settings', 16)} />
-      </button>
+      <div class="w11-qs-footer-actions">
+        <button type="button" class="w11-icon-btn w11-qs-footer-btn" data-qs-open-settings title="所有设置" aria-label="所有设置">
+          <span set:html={UI_ICONS.settingsGear} />
+        </button>
+      </div>
     </footer>
   </section>
 
-  <!-- 日历浮层 -->
-  <section class="w11-flyout w11-calendar-flyout" data-calendar-flyout aria-label="日期与日历"></section>
+  <!-- 通知中心与日历浮层 -->
+  <section class="w11-flyout w11-calendar-flyout" data-calendar-flyout aria-label="通知中心与日历"></section>
 
-  <!-- 托盘折叠浮层 -->
-  <section class="w11-flyout w11-tray-overflow" data-tray-overflow aria-label="隐藏的托盘图标">
-    <div class="w11-tray-overflow__item" title="Windows 安全中心">
-      <span set:html={getAppIconSvg('start', 16)} />
-    </div>
-    <div class="w11-tray-overflow__item" title="任务管理器">
-      <span set:html={getAppIconSvg('task-manager', 16)} />
-    </div>
-  </section>
+  <!-- 托盘折叠浮层（仅在有真实后台托盘驻留图标时显示） -->
+  <section class="w11-flyout w11-tray-overflow" data-tray-overflow aria-label="隐藏的托盘图标"></section>
 
   <!-- 全局右键菜单 -->
   <div class="w11-context-menu" data-context-menu></div>
   <slot />
 
-  <!-- 底部任务栏 -->
+  <!-- 底部任务栏（精简、诚实、带实时预览与微噪点 Acrylic） -->
   <footer class="w11-taskbar" data-taskbar>
     <div class="w11-taskbar-left"></div>
     <div class="w11-taskbar-center">
       <button type="button" class="w11-tb-item w11-tb-start" data-taskbar-start title="开始">
         <span class="w11-tb-glyph" set:html={getAppIconSvg('start', 24)} />
       </button>
-      <button type="button" class="w11-tb-search-pill" data-taskbar-search title="搜索">
+      <button type="button" class="w11-tb-search-pill" data-taskbar-search title="搜索应用">
         <span class="w11-tb-search-icon" set:html={UI_ICONS.searchSmall} />
         <span>搜索</span>
       </button>
       <div class="w11-taskbar-apps" data-taskbar-apps></div>
     </div>
     <div class="w11-taskbar-tray">
-      <button type="button" class="w11-tray-btn" data-taskbar-overflow title="显示隐藏的图标">
+      <button type="button" class="w11-tray-btn w11-tray-overflow-btn" data-taskbar-overflow hidden title="显示隐藏的图标">
         <span set:html={UI_ICONS.chevronUp} />
       </button>
-      <button type="button" class="w11-tray-btn w11-tray-mute" title="静音">◖</button>
       <button type="button" class="w11-tray-btn w11-tray-ime" data-ime-btn title="切换输入法">英</button>
-      <button type="button" class="w11-tray-btn w11-tray-ime-secondary" title="输入法">拼</button>
-      <button type="button" class="w11-tray-btn w11-tray-network" data-taskbar-quick title="网络、音量与电池">
-        <span set:html={UI_ICONS.wifi} />
+      <button type="button" class="w11-tray-btn w11-tray-quick-cluster" data-taskbar-quick title="快速设置">
+        <span class="w11-tray-cluster-ico" data-tray-net-ico set:html={UI_ICONS.wifi} />
+        <span class="w11-tray-cluster-ico" data-tray-vol-ico set:html={UI_ICONS.volume} />
+        <span class="w11-tray-cluster-ico" data-tray-bat-wrap hidden set:html={UI_ICONS.battery} />
       </button>
-      <button type="button" class="w11-tray-btn w11-tray-volume" title="音量">
-        <span set:html={UI_ICONS.volume} />
-      </button>
-      <button type="button" class="w11-tray-btn w11-tray-battery" title="电池">
-        <span set:html={UI_ICONS.battery} />
-      </button>
-      <button type="button" class="w11-tray-btn w11-tray-clock" data-taskbar-clock title="日期与时间">
+      <button type="button" class="w11-tray-btn w11-tray-clock" data-taskbar-clock title="通知与日历">
         <span class="w11-clock-time" data-clock-time>20:00</span>
         <span class="w11-clock-date" data-clock-date>2026/11/15</span>
       </button>
@@ -172,43 +220,42 @@ const { hostConfig = null } = Astro.props;
     <div class="w11-lock-bg" style="background-image: url('/win11/wallpapers/bloom-dark.webp');"></div>
     <div class="w11-lock-blur-veil"></div>
 
-    <!-- Phase 1: 锁屏时钟界面 -->
+    <!-- Phase 1: 锁屏时钟界面（1:1 去除网页底部提示胶囊） -->
     <div class="w11-lock-curtain" data-lock-curtain>
       <div class="w11-lock-clock-box">
         <div class="w11-lock-time" data-lock-time>9:11</div>
         <div class="w11-lock-date" data-lock-date>11月17日, 星期二</div>
       </div>
-      <div class="w11-lock-hint">单击或按任意键解锁</div>
-      <div class="w11-lock-curtain-tray" title="以太网: Internet 访问">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="2" y="4" width="14" height="10" rx="1.2" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M6 17H12M9 14V17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-          <path d="M18.5 7V15M18.5 7L21 9.5M18.5 7L16 9.5M18.5 15L21 12.5M18.5 15L16 12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
+      <div class="w11-lock-curtain-tray" title="以太网: Internet 访问" set:html={UI_ICONS.ethernet} />
     </div>
 
     <!-- Phase 2 & 3: 登录凭据界面与“欢迎”过渡 -->
     <div class="w11-signin-pane" data-signin-pane>
       <div class="w11-signin-card">
         <div class="w11-signin-avatar" aria-hidden="true">
-          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="21" r="10.5" fill="rgba(255,255,255,0.92)"/>
-            <path d="M16.5 47.5C17.8 39.2 24.1 34.5 32 34.5C39.9 34.5 46.2 39.2 47.5 47.5C47.8 49.4 46.3 51 44.4 51H19.6C17.7 51 16.2 49.4 16.5 47.5Z" fill="rgba(255,255,255,0.92)"/>
+          <svg width="96" height="96" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="21" r="11" fill="#ECEFF4"/>
+            <path d="M15.2 47.6C16.6 38.8 23.4 33.8 32 33.8C40.6 33.8 47.4 38.8 48.8 47.6C49.2 49.8 47.5 51.8 45.2 51.8H18.8C16.5 51.8 14.8 49.8 15.2 47.6Z" fill="#ECEFF4"/>
           </svg>
         </div>
         <h2 class="w11-signin-user" data-signin-username>Administrator</h2>
 
-        <form class="w11-signin-form" data-signin-form autocomplete="off">
+        <div class="w11-signin-form" data-signin-form role="group">
           <div class="w11-signin-input-box" data-signin-pwd-box>
             <input
-              type="password"
-              class="w11-signin-input"
+              type="text"
+              class="w11-signin-input w11-secret-input"
               data-signin-input
               placeholder="密码"
               aria-label="密码"
               autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
               spellcheck="false"
+              data-lpignore="true"
+              data-1p-ignore="true"
+              data-bwignore="true"
+              data-form-type="other"
             />
             <button type="button" class="w11-signin-eye" data-signin-eye hidden title="显示密码" aria-label="显示密码">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -216,53 +263,55 @@ const { hostConfig = null } = Astro.props;
                 <circle cx="8" cy="8" r="2" fill="currentColor"/>
               </svg>
             </button>
-            <button type="submit" class="w11-signin-submit" title="提交" aria-label="提交密码">
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
-                <path d="M3 8H13M13 8L8.8 3.8M13 8L8.8 12.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
+            <button type="button" class="w11-signin-submit" data-signin-submit title="提交" aria-label="提交密码">
+              <span set:html={UI_ICONS.forwardArrow} />
             </button>
           </div>
           <button type="button" class="w11-signin-ok-btn" data-signin-nopwd-btn hidden>登录</button>
-          <button type="button" class="w11-signin-tip" data-signin-reset-btn hidden style="background:none;border:none;cursor:pointer;text-decoration:underline;">重置密码</button>
-        </form>
+          <button type="button" class="w11-signin-tip" data-signin-reset-btn hidden>重置密码</button>
+        </div>
 
         <div class="w11-signin-error" data-signin-error hidden>
           <p class="w11-signin-error-msg">密码不正确。请再试一次。</p>
           <button type="button" class="w11-signin-ok-btn" data-signin-ok>确定</button>
         </div>
 
-        <form class="w11-signin-error" data-signin-reset-panel hidden style="width:320px;gap:8px;align-items:stretch;"></form>
+        <div class="w11-signin-reset-form" data-signin-reset-panel hidden role="group"></div>
 
         <div class="w11-signin-welcome" data-signin-welcome hidden>
-          <div class="w11-signin-spinner" aria-hidden="true"></div>
+          <svg class="w11-progress-ring" viewBox="0 0 32 32" aria-hidden="true">
+            <circle class="w11-progress-ring__arc" cx="16" cy="16" r="11.5" fill="none" stroke-width="2.6" stroke-linecap="round" />
+          </svg>
           <div class="w11-signin-welcome-text" data-welcome-text>欢迎</div>
         </div>
       </div>
 
       <div class="w11-signin-tray">
         <button type="button" class="w11-signin-tray-btn is-ime" data-signin-ime title="输入法切换">英</button>
-        <span class="w11-signin-tray-pill" data-signin-ime-badge>拼</span>
+        <span class="w11-signin-tray-pill" data-signin-ime-badge hidden>拼</span>
         <button type="button" class="w11-signin-tray-btn" title="网络: 以太网 (Internet 访问)">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <rect x="2" y="4" width="14" height="10" rx="1.2" stroke="currentColor" stroke-width="1.6"/>
-            <path d="M6 17H12M9 14V17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-            <path d="M18.5 7V15M18.5 7L21 9.5M18.5 7L16 9.5M18.5 15L21 12.5M18.5 15L16 12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          <span set:html={UI_ICONS.ethernet} />
         </button>
         <button type="button" class="w11-signin-tray-btn" title="辅助功能" data-signin-a11y>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="5.5" r="2" fill="currentColor"/>
-            <path d="M6 9.5H18M12 9.5V14.5M12 14.5L8.5 20.5M12 14.5L15.5 20.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          <span set:html={UI_ICONS.accessibility} />
         </button>
         <div class="w11-signin-power-wrap">
           <button type="button" class="w11-signin-tray-btn" data-signin-power title="电源">
             <span set:html={UI_ICONS.power} />
           </button>
           <div class="w11-power-popover is-login" data-signin-power-menu hidden role="menu">
-            <button type="button" class="w11-power-item" data-login-power="sleep">睡眠</button>
-            <button type="button" class="w11-power-item" data-login-power="lock">返回锁屏</button>
-            <button type="button" class="w11-power-item" data-login-power="restart">重启</button>
+            <button type="button" class="w11-power-item" data-login-power="sleep">
+              <span class="w11-power-item__ico" set:html={UI_ICONS.moon} />
+              <span>睡眠</span>
+            </button>
+            <button type="button" class="w11-power-item" data-login-power="lock">
+              <span class="w11-power-item__ico" set:html={UI_ICONS.lock} />
+              <span>返回锁屏</span>
+            </button>
+            <button type="button" class="w11-power-item" data-login-power="restart">
+              <span class="w11-power-item__ico" set:html={UI_ICONS.restart} />
+              <span>重启</span>
+            </button>
           </div>
         </div>
       </div>
@@ -428,12 +477,15 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-desktop-icon:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: var(--win-icon-hover-bg);
+    border-color: rgba(255, 255, 255, 0.12);
   }
 
   .w11-desktop-icon.is-selected {
-    background: rgba(255, 255, 255, 0.22);
-    border-color: rgba(255, 255, 255, 0.34);
+    background: var(--win-icon-select-bg);
+    border-color: var(--win-icon-select-border);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
   }
 
   .w11-desktop-icon.is-dragging {
@@ -488,6 +540,33 @@ const { hostConfig = null } = Astro.props;
     overflow: hidden;
   }
 
+  .w11-desktop-icon__glyph img {
+    display: block;
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  .w11-desktop-rename-input {
+    width: 100%;
+    max-width: 86px;
+    height: 20px;
+    padding: 0 4px;
+    border-radius: 3px;
+    border: 1px solid var(--win-accent);
+    background: rgba(25, 25, 25, 0.94);
+    color: #ffffff;
+    font-size: 12px;
+    text-align: center;
+    outline: none;
+    box-sizing: border-box;
+    user-select: text;
+  }
+
+  [data-theme='light'] .w11-desktop-rename-input {
+    background: #ffffff;
+    color: #1b1b1f;
+  }
+
   .w11-marquee {
     display: none;
     position: absolute;
@@ -530,15 +609,40 @@ const { hostConfig = null } = Astro.props;
     pointer-events: auto;
     display: flex;
     flex-direction: column;
-    background: var(--win-mica-bg);
+    background-color: var(--win-mica-bg);
     border-radius: 8px;
     box-shadow: var(--win-shadow-window-inactive);
     overflow: hidden;
-    transition: opacity 140ms ease, transform 140ms ease;
+    transition:
+      opacity var(--win-dur-med, 210ms) var(--win-ease-decel, cubic-bezier(0.1, 0.9, 0.2, 1)),
+      transform var(--win-dur-med, 210ms) var(--win-ease-decel, cubic-bezier(0.1, 0.9, 0.2, 1)),
+      box-shadow 180ms ease,
+      background-color 180ms ease;
   }
 
-  .w11-window.is-active {
+  .w11-window.is-entering {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+
+  /* True Windows 11 Wallpaper-Sampled Mica (samples ONLY the blurred desktop wallpaper, zero behind-window text bleed) */
+  .w11-shell[data-mica='on'] .w11-window.is-active {
+    background-color: var(--win-mica-bg);
+    background-image: var(--wow-mica-img);
+    background-size: var(--w11-shell-w, 100vw) var(--w11-shell-h, 100vh);
+    background-position: calc(-1 * var(--win-x, 0px)) calc(-1 * var(--win-y, 0px));
+    background-repeat: no-repeat;
     box-shadow: var(--win-shadow-window);
+  }
+
+  .w11-shell[data-mica='off'] .w11-window.is-active {
+    background-color: var(--win-mica-bg);
+    background-image: none;
+    box-shadow: var(--win-shadow-window);
+  }
+
+  .w11-window:not(.is-active) .w11-win-ctrl {
+    opacity: 0.56;
   }
 
   .w11-shell.is-rdp-scaled:has(.is-game-fullscreen.is-active) {
@@ -557,16 +661,119 @@ const { hostConfig = null } = Astro.props;
     inset: 0 !important;
     width: 100% !important;
     height: 100% !important;
-    border-radius: 0;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
   }
 
-  .w11-window.is-game-fullscreen [data-win-max],
+  /* True borderless in-WOW fullscreen: retract titlebar above viewport so app fills 100% edge-to-edge */
+  .w11-shell .w11-windows-layer .w11-window.is-game-fullscreen.is-active > .w11-win-titlebar {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 80 !important;
+    transform: translateY(-108%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    background: var(--win-flyout-bg) !important;
+    backdrop-filter: blur(28px) saturate(140%) !important;
+    border-bottom: 1px solid var(--win-border-strong) !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.34) !important;
+    transition: transform 180ms var(--win-ease-decel, ease), opacity 150ms ease !important;
+  }
+
+  .w11-shell .w11-windows-layer .w11-window.is-game-fullscreen.is-active.is-fs-chrome-revealed > .w11-win-titlebar {
+    transform: translateY(0) !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+
+  .w11-window.is-game-fullscreen.is-active [data-win-max],
   .w11-window.is-game-fullscreen .w11-resize-handle {
     display: none;
   }
 
-  .w11-game-fullscreen[aria-pressed='true'] path {
-    d: path('M1 5h4V1m6 0v4h4m0 6h-4v4m-6 0v-4H1');
+  /* Invisible top-edge trigger above iframe/content so hovering top edge reveals overlay titlebar */
+  .w11-fs-hover-zone {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 10px;
+    z-index: 75;
+    background: transparent;
+    pointer-events: auto;
+  }
+
+  .w11-window.is-game-fullscreen.is-active > .w11-fs-hover-zone {
+    display: block;
+  }
+
+  .w11-window.is-game-fullscreen.is-active.is-fs-chrome-revealed > .w11-fs-hover-zone {
+    pointer-events: none;
+  }
+
+  @media (pointer: coarse) {
+    .w11-window.is-game-fullscreen.is-active > .w11-fs-hover-zone {
+      height: 18px;
+    }
+    .w11-window.is-game-fullscreen.is-active > .w11-fs-hover-zone::after {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.42);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    }
+  }
+
+  /* Auto-fading Win11 fullscreen hint pill */
+  .w11-fs-toast {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    z-index: 90;
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: rgba(24, 24, 28, 0.84);
+    color: #f5f5f7;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease, transform 220ms var(--win-ease-decel, ease);
+  }
+
+  .w11-fs-toast.is-visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .w11-fs-toast kbd {
+    display: inline-block;
+    margin: 0 2px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .w11-shell .w11-window .w11-win-ctrl.w11-game-fullscreen[aria-pressed='true'] {
+    color: var(--win-accent);
   }
 
   .w11-window.is-maximized {
@@ -592,26 +799,18 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-window.is-active .w11-win-titlebar {
-    background: var(--win-mica-bg);
+    background: transparent;
   }
 
   .w11-window.is-seamless-app .w11-win-titlebar {
     height: 40px;
     padding-left: 14px;
     border-bottom: none;
-    background: #282828;
-  }
-
-  :root[data-theme='light'] .w11-window.is-seamless-app .w11-win-titlebar {
-    background: #e8e8e8;
+    background: var(--win-titlebar-inactive);
   }
 
   .w11-window.is-seamless-app.is-active .w11-win-titlebar {
-    background: #202020;
-  }
-
-  :root[data-theme='light'] .w11-window.is-seamless-app.is-active .w11-win-titlebar {
-    background: #f3f3f3;
+    background: transparent;
   }
 
   .w11-win-title {
@@ -659,6 +858,15 @@ const { hostConfig = null } = Astro.props;
     background: var(--win-hover);
   }
 
+  .w11-win-ctrl:focus {
+    outline: none;
+  }
+
+  .w11-win-ctrl:focus-visible {
+    outline: 2px solid var(--win-accent);
+    outline-offset: -2px;
+  }
+
   .w11-win-ctrl.is-close:hover {
     background: #c42b1c;
     color: #ffffff;
@@ -669,7 +877,7 @@ const { hostConfig = null } = Astro.props;
     min-height: 0;
     position: relative;
     overflow: auto;
-    background: var(--win-mica-bg);
+    background: var(--win-mica-surface);
   }
 
   .w11-win-body:has(> [data-wow-open-external]) {
@@ -780,7 +988,7 @@ const { hostConfig = null } = Astro.props;
     background: var(--win-card-bg);
     color: var(--win-text);
     font-size: 12px;
-    cursor: pointer;
+    cursor: default;
   }
 
   .w11-pill-btn:hover {
@@ -814,7 +1022,7 @@ const { hostConfig = null } = Astro.props;
   .w11-resize-handle.is-sw { bottom: -3px; left: -3px; width: 10px; height: 10px; cursor: nesw-resize; }
   .w11-resize-handle.is-se { bottom: -3px; right: -3px; width: 10px; height: 10px; cursor: nwse-resize; }
 
-  /* 底部任务栏（中性磨砂灰亚克力与 Windows 11 原生比例） */
+  /* 底部任务栏（微噪点 Acrylic 与镜面顶边高光） */
   .w11-taskbar {
     position: absolute;
     left: 0;
@@ -826,12 +1034,232 @@ const { hostConfig = null } = Astro.props;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
     touch-action: manipulation;
-    padding: 0 0 0 12px;
-    background: var(--win-taskbar-bg);
-    -webkit-backdrop-filter: blur(32px) saturate(125%);
-    backdrop-filter: blur(32px) saturate(125%);
-    border-top: 1px solid var(--win-border);
+    padding: 0 0 0 8px;
+    background-color: var(--win-taskbar-bg);
+    background-image: var(--win-acrylic-noise);
+    -webkit-backdrop-filter: blur(44px) saturate(190%);
+    backdrop-filter: blur(44px) saturate(190%);
+    border-top: 1px solid var(--win-ctrl-border-top);
+    box-shadow: var(--win-highlight-top);
     font-family: var(--win-font-sans);
+  }
+
+  .w11-shell[data-mica='off'] .w11-taskbar {
+    background-color: var(--win-mica-bg);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .w11-taskbar-left {
+    display: flex;
+    align-items: center;
+    height: 100%;
+  }
+
+  /* 任务栏悬停实时窗口预览卡 */
+  .w11-tb-preview {
+    position: absolute;
+    bottom: 58px;
+    z-index: 1100;
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    background-color: var(--win-flyout-bg);
+    background-image: var(--win-acrylic-noise);
+    -webkit-backdrop-filter: blur(42px) saturate(190%);
+    backdrop-filter: blur(42px) saturate(190%);
+    box-shadow: var(--win-shadow-flyout);
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+    transition: opacity 140ms var(--win-ease-decel), transform 170ms var(--win-ease-decel);
+  }
+
+  .w11-tb-preview[hidden] {
+    display: none;
+  }
+
+  .w11-tb-preview.is-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .w11-tb-preview-card {
+    width: 196px;
+    border-radius: 6px;
+    border: 1px solid var(--win-ctrl-border);
+    border-top-color: var(--win-ctrl-border-top);
+    background: var(--win-card-bg);
+    overflow: hidden;
+    cursor: default;
+    transition: background-color 110ms ease, border-color 110ms ease;
+  }
+
+  .w11-tb-preview-card:hover,
+  .w11-tb-preview-card.is-active {
+    background: var(--win-card-hover);
+    border-color: var(--win-border-strong);
+  }
+
+  .w11-tb-preview-head {
+    height: 28px;
+    padding: 0 4px 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .w11-tb-preview-ico {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .w11-tb-preview-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 11.5px;
+    color: var(--win-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .w11-tb-preview-close {
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--win-text-secondary);
+    display: grid;
+    place-items: center;
+    cursor: default;
+    flex-shrink: 0;
+  }
+
+  .w11-tb-preview-close:hover {
+    background: #c42b1c;
+    color: #ffffff;
+  }
+
+  .w11-tb-preview-thumb {
+    margin: 0 6px 6px;
+    height: 92px;
+    border-radius: 4px;
+    border: 1px solid var(--win-divider);
+    background: var(--win-mica-surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .w11-tb-preview-chrome {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    display: flex;
+    gap: 3px;
+  }
+
+  .w11-tb-preview-chrome span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--win-border-strong);
+  }
+
+  .w11-tb-preview-meta {
+    font-size: 10.5px;
+    color: var(--win-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Win11 悬停最大化按钮弹出的 Snap Layouts 分屏浮层 */
+  .w11-snap-flyout {
+    position: absolute;
+    z-index: 2200;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--win-border-strong);
+    background-color: rgba(40, 44, 54, 0.92);
+    background-image: var(--win-acrylic-noise);
+    -webkit-backdrop-filter: blur(42px) saturate(190%);
+    backdrop-filter: blur(42px) saturate(190%);
+    box-shadow: var(--win-shadow-flyout);
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+    transition: opacity 130ms var(--win-ease-decel), transform 160ms var(--win-ease-decel);
+  }
+
+  [data-theme='light'] .w11-snap-flyout {
+    background-color: rgba(250, 251, 255, 0.94);
+  }
+
+  .w11-snap-flyout[hidden] {
+    display: none;
+  }
+
+  .w11-snap-flyout.is-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .w11-snap-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 98px);
+    gap: 10px;
+  }
+
+  .w11-snap-layout {
+    height: 60px;
+    display: grid;
+    gap: 4px;
+  }
+
+  .w11-snap-layout.is-two {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .w11-snap-layout.is-wide-left {
+    grid-template-columns: 1.85fr 1fr;
+  }
+
+  .w11-snap-layout.is-three-stack {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .w11-snap-layout.is-three-stack .is-tall {
+    grid-row: 1 / span 2;
+  }
+
+  .w11-snap-layout.is-quad {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+
+  .w11-snap-cell {
+    border-radius: 4px;
+    border: 1px solid var(--win-border-strong);
+    background: var(--win-card-bg);
+    cursor: default;
+    padding: 0;
+    transition: background-color 90ms ease, border-color 90ms ease, transform 80ms ease;
+  }
+
+  .w11-snap-cell:hover {
+    background: var(--win-accent);
+    border-color: var(--win-accent);
+  }
+
+  .w11-snap-cell:active {
+    transform: scale(0.95);
   }
 
   .w11-taskbar-center {
@@ -839,7 +1267,6 @@ const { hostConfig = null } = Astro.props;
     align-items: center;
     gap: 4px;
     height: 100%;
-    transform: translateX(-40px);
   }
 
   .w11-taskbar-apps {
@@ -858,7 +1285,7 @@ const { hostConfig = null } = Astro.props;
     display: grid;
     place-items: center;
     cursor: default;
-    transition: background-color 140ms ease, transform 90ms ease;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
   }
 
   .w11-tb-item:hover {
@@ -872,7 +1299,7 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-tb-item:active .w11-tb-glyph {
-    transform: scale(0.8);
+    transform: scale(0.84);
   }
 
   .w11-tb-glyph {
@@ -883,12 +1310,12 @@ const { hostConfig = null } = Astro.props;
 
   .w11-tb-indicator {
     position: absolute;
-    bottom: 1px;
+    bottom: 2px;
     width: 0;
     height: 3px;
     border-radius: 999px;
-    background: #858585;
-    transition: width 180ms ease, background-color 180ms ease;
+    background: #8f8f8f;
+    transition: width 180ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms ease;
   }
 
   .w11-tb-item.is-open .w11-tb-indicator {
@@ -896,46 +1323,58 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-tb-item.is-focused .w11-tb-indicator {
-    width: 14px;
+    width: 16px;
     background: var(--win-accent);
   }
 
   .w11-tb-search-pill {
     height: 32px;
-    width: 40px;
-    min-width: 40px;
-    padding: 0;
-    margin: 0;
+    width: 214px;
+    padding: 0 12px;
+    margin: 0 2px;
     border-radius: 999px;
-    border: 1px solid var(--win-border);
-    background: rgba(255, 255, 255, 0.10);
-    color: var(--win-text);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.085);
+    color: var(--win-text-secondary);
     display: flex;
     align-items: center;
-    gap: 0;
-    justify-content: center;
-    font-size: 12px;
+    gap: 9px;
+    justify-content: flex-start;
+    font-size: 13px;
     font-weight: 400;
     cursor: default;
-    transition: background-color 120ms ease;
+    transition: background-color 120ms ease, border-color 120ms ease;
   }
 
   [data-theme='light'] .w11-tb-search-pill {
-    background: rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.72);
+    border-color: rgba(0, 0, 0, 0.08);
+    color: rgba(27, 27, 31, 0.72);
   }
 
   .w11-tb-search-pill:hover {
-    background: var(--win-card-hover);
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  [data-theme='light'] .w11-tb-search-pill:hover {
+    background: rgba(255, 255, 255, 0.92);
   }
 
   .w11-tb-search-icon {
     display: grid;
     place-items: center;
-    opacity: 0.9;
+    color: var(--win-text);
+    opacity: 0.92;
   }
 
-  .w11-tb-search-pill > span:last-child { display: none; }
-  .w11-tb-search-icon svg { width: 20px; height: 20px; }
+  .w11-tb-search-icon svg { width: 15px; height: 15px; }
+
+  @media (max-width: 960px) {
+    .w11-tb-widget__text { display: none; }
+    .w11-tb-search-pill { width: 40px; padding: 0; justify-content: center; }
+    .w11-tb-search-pill > span:last-child { display: none; }
+  }
 
   .w11-tb-special .w11-tb-glyph {
     width: 24px;
@@ -944,52 +1383,20 @@ const { hostConfig = null } = Astro.props;
     place-items: center;
     position: relative;
   }
-  .w11-tb-special.is-task-view .w11-tb-glyph::before,
-  .w11-tb-special.is-task-view .w11-tb-glyph::after {
-    content: '';
-    position: absolute;
-    width: 13px;
-    height: 11px;
-    border: 2px solid #dedede;
-    border-radius: 2px;
-  }
-  .w11-tb-special.is-task-view .w11-tb-glyph::before { left: 1px; top: 6px; }
-  .w11-tb-special.is-task-view .w11-tb-glyph::after { right: 1px; top: 2px; background: #1d2430; }
-  .w11-tb-special.is-copilot .w11-tb-glyph {
-    border-radius: 8px;
-    background: linear-gradient(135deg, #d84bff 0%, #fd8b62 44%, #28c7ff 100%);
-    color: #ffffff;
-    font-size: 18px;
-    font-weight: 700;
-  }
-  .w11-tb-special.is-edge .w11-tb-glyph {
-    border-radius: 50%;
-    background: conic-gradient(from 210deg, #0abf87, #15a9e9, #0e63d8, #0abf87);
-    color: #ffffff;
-    font-size: 16px;
-    font-weight: 700;
-    font-family: Arial, sans-serif;
-  }
-  .w11-tb-special.is-rdp .w11-tb-glyph {
-    border-radius: 5px;
-    background: #a14e5a;
-    color: #ffffff;
-    font-size: 14px;
-  }
 
   .w11-taskbar-tray {
     justify-self: end;
     display: flex;
     align-items: center;
-    gap: 0;
+    gap: 2px;
     height: 100%;
-    padding-right: 4px;
+    padding-right: 0;
   }
 
   .w11-tray-btn {
-    height: 38px;
+    height: 40px;
     padding: 0 7px;
-    border: none;
+    border: 1px solid transparent;
     border-radius: 4px;
     background: transparent;
     color: var(--win-text);
@@ -999,7 +1406,7 @@ const { hostConfig = null } = Astro.props;
     font-size: 12px;
     font-weight: 400;
     cursor: default;
-    transition: background-color 100ms ease;
+    transition: background-color 110ms ease, border-color 110ms ease;
   }
 
   .w11-tray-btn:hover {
@@ -1008,36 +1415,65 @@ const { hostConfig = null } = Astro.props;
 
   .w11-tray-btn.is-active {
     background: var(--win-active);
+    border-color: var(--win-border);
+  }
+
+  .w11-tray-overflow-btn {
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .w11-tray-overflow-btn svg {
+    display: block;
+    transition: transform 150ms var(--win-ease-decel);
+  }
+
+  .w11-tray-overflow-btn.is-active svg {
+    transform: rotate(180deg);
   }
 
   .w11-tray-ime {
     min-width: 28px;
+    padding: 0 6px;
     justify-content: center;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 400;
   }
 
-  .w11-tray-mute,
-  .w11-tray-ime-secondary,
-  .w11-tray-network,
-  .w11-tray-volume,
-  .w11-tray-battery {
-    min-width: 28px;
-    padding: 0 5px;
-    justify-content: center;
+  .w11-tray-ime-badge {
+    min-width: 20px;
+    height: 40px;
+    display: inline-grid;
+    place-items: center;
+    color: var(--win-text-secondary);
+    font-size: 12.5px;
+    padding: 0 3px;
+    user-select: none;
   }
-  .w11-tray-mute { color: #d5d5d5; font-size: 14px; }
-  .w11-tray-ime-secondary { color: #e8e8e8; font-size: 13px; }
-  .w11-tray-network svg { width: 18px; height: 18px; }
-  .w11-tray-volume svg { width: 17px; height: 17px; }
-  .w11-tray-battery svg { width: 18px; height: 16px; }
+
+  .w11-tray-quick-cluster {
+    padding: 0 9px;
+    gap: 9px;
+  }
+
+  .w11-tray-cluster-ico {
+    display: grid;
+    place-items: center;
+    color: var(--win-text);
+  }
+
+  .w11-tray-cluster-ico svg {
+    display: block;
+  }
 
   .w11-tray-clock {
     flex-direction: column;
     align-items: flex-end;
     justify-content: center;
     gap: 1px;
-    padding: 0 10px;
+    padding: 0 8px 0 10px;
     line-height: 1.25;
     font-variant-numeric: tabular-nums;
   }
@@ -1050,9 +1486,10 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-show-desktop {
-    width: 6px;
+    width: 4px;
     height: 100%;
-    margin-left: 2px;
+    margin-left: 0;
+    padding: 0;
     border: none;
     border-left: 1px solid transparent;
     background: transparent;
@@ -1060,23 +1497,37 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-show-desktop:hover {
-    border-left-color: var(--win-border-strong);
-    background: var(--win-hover);
+    border-left-color: rgba(255, 255, 255, 0.36);
+    background: transparent;
   }
 
-  /* 通用 Flyout 弹窗 */
+  [data-theme='light'] .w11-show-desktop:hover {
+    border-left-color: rgba(0, 0, 0, 0.32);
+  }
+
+  /* 通用 Flyout 弹窗（微噪点 Acrylic + Fluent 指数减速弹出） */
   .w11-flyout {
     position: absolute;
     z-index: 950;
-    background: var(--win-flyout-bg);
-    -webkit-backdrop-filter: saturate(2) blur(28px);
-    backdrop-filter: saturate(2) blur(28px);
+    background-color: var(--win-flyout-bg);
+    background-image: var(--win-acrylic-noise);
+    -webkit-backdrop-filter: saturate(195%) blur(48px);
+    backdrop-filter: saturate(195%) blur(48px);
     border-radius: 8px;
     box-shadow: var(--win-shadow-flyout);
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(18px);
     pointer-events: none;
-    transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 190ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition:
+      opacity var(--win-dur-fast, 140ms) var(--win-ease-decel, cubic-bezier(0.1, 0.9, 0.2, 1)),
+      transform var(--win-dur-med, 210ms) var(--win-ease-decel, cubic-bezier(0.1, 0.9, 0.2, 1));
+  }
+
+  .w11-shell[data-mica='off'] .w11-flyout {
+    background-color: var(--win-mica-bg);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .w11-flyout.is-open {
@@ -1085,12 +1536,15 @@ const { hostConfig = null } = Astro.props;
     pointer-events: auto;
   }
 
-  /* 开始菜单 */
+  /* 开始菜单（1:1 复刻 Win11 原生 52px 视觉对齐基准线 + 视口自适应不裁行） */
   .w11-start-menu {
     left: 50%;
     bottom: 60px;
-    width: min(620px, calc(100% - 24px));
-    transform: translate(-50%, 22px);
+    width: min(640px, calc(100% - 24px));
+    max-height: calc(100% - 72px);
+    display: flex;
+    flex-direction: column;
+    transform: translate(-50%, 20px);
     overflow: hidden;
   }
 
@@ -1099,20 +1553,54 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-start-search-wrap {
-    margin: 24px 28px 18px;
+    flex-shrink: 0;
+    margin: 24px 32px 20px;
     padding: 0 14px;
-    height: 36px;
+    height: 32px;
     border-radius: 999px;
-    background: var(--win-card-bg);
-    border: 1px solid var(--win-border);
-    border-bottom: 2px solid var(--win-accent);
+    background: rgba(20, 20, 20, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom-color: rgba(255, 255, 255, 0.22);
     display: flex;
     align-items: center;
     gap: 10px;
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+
+  [data-theme='light'] .w11-start-search-wrap {
+    background: rgba(255, 255, 255, 0.90);
+    border-color: rgba(0, 0, 0, 0.08);
+    border-bottom-color: rgba(0, 0, 0, 0.24);
+  }
+
+  .w11-start-search-wrap:focus-within {
+    border-color: rgba(255, 255, 255, 0.14);
+    border-bottom-color: var(--win-accent);
+    box-shadow: inset 0 -1px 0 0 var(--win-accent);
+  }
+
+  .w11-start-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .w11-start-body::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .w11-start-body::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 999px;
+  }
+
+  .w11-start-body:hover::-webkit-scrollbar-thumb {
+    background: rgba(165, 172, 184, 0.34);
   }
 
   .w11-start-search-icon {
-    color: var(--win-text-secondary);
+    color: var(--win-accent);
     display: grid;
     place-items: center;
   }
@@ -1126,48 +1614,168 @@ const { hostConfig = null } = Astro.props;
     font-size: 13px;
   }
 
+  .w11-start-search::placeholder {
+    color: var(--win-text-secondary);
+  }
+
   .w11-start-section-head {
-    padding: 0 34px 12px;
-    font-size: 13px;
+    padding: 0 52px 10px;
+    font-size: 13.5px;
     font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .w11-start-pill-btn {
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 4px;
+    border: 1px solid var(--win-border);
+    background: var(--win-card-bg);
+    color: var(--win-text);
+    font-size: 12px;
+    font-weight: 400;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: default;
+    transition: background-color 110ms ease;
+  }
+
+  .w11-start-pill-btn:hover {
+    background: var(--win-card-hover);
   }
 
   .w11-start-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
-    padding: 0 24px 26px;
-    min-height: 196px;
+    gap: 2px 4px;
+    padding: 0 32px 14px;
     align-content: start;
+  }
+
+  .w11-start-grid.is-all-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 42px 16px;
+    min-height: 240px;
   }
 
   .w11-start-item {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    padding: 12px 6px;
+    gap: 6px;
+    padding: 8px 4px;
     border: none;
-    border-radius: 6px;
+    border-radius: 4px;
     background: transparent;
     color: var(--win-text);
     cursor: default;
     transition: background-color 110ms ease;
   }
 
-  .w11-start-item:hover {
+  .w11-start-item:hover,
+  .w11-start-list-item:hover {
     background: var(--win-hover);
+  }
+
+  .w11-start-list-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 38px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--win-text);
+    text-align: left;
+    cursor: default;
+    transition: background-color 110ms ease;
   }
 
   .w11-start-item__icon {
     display: grid;
     place-items: center;
+    flex-shrink: 0;
   }
 
   .w11-start-item__name {
-    font-size: 12px;
+    font-size: 11.5px;
     line-height: 1.25;
     text-align: center;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .w11-start-list-item .w11-start-item__name {
+    font-size: 13px;
+    text-align: left;
+  }
+
+  .w11-start-recommended-section {
+    padding: 6px 0 14px;
+  }
+
+  .w11-start-recommended-section[hidden] {
+    display: none;
+  }
+
+  .w11-start-recommended-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 18px;
+    padding: 0 42px;
+  }
+
+  .w11-start-rec-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 46px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--win-text);
+    text-align: left;
+    cursor: default;
+    transition: background-color 110ms ease;
+  }
+
+  .w11-start-rec-item:hover {
+    background: var(--win-hover);
+  }
+
+  .w11-start-rec-item__icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .w11-start-rec-item__meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .w11-start-rec-item__meta strong {
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .w11-start-rec-item__meta small {
+    font-size: 11.5px;
+    color: var(--win-text-secondary);
   }
 
   .w11-start-empty {
@@ -1180,35 +1788,191 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-start-footer {
+    flex-shrink: 0;
     height: 60px;
-    padding: 0 36px;
-    background: rgba(0, 0, 0, 0.16);
+    padding: 0 52px;
+    background: var(--win-flyout-footer-bg);
     border-top: 1px solid var(--win-divider);
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
 
-  [data-theme='light'] .w11-start-footer {
-    background: rgba(0, 0, 0, 0.035);
+  .w11-start-power-wrap {
+    margin-right: -10px;
+  }
+
+  @media (min-height: 820px) {
+    .w11-start-search-wrap {
+      margin: 28px 32px 24px;
+    }
+    .w11-start-section-head {
+      padding-bottom: 12px;
+    }
+    .w11-start-grid {
+      gap: 4px 4px;
+      padding-bottom: 18px;
+    }
+    .w11-start-item {
+      padding: 10px 4px;
+      gap: 7px;
+    }
+    .w11-start-recommended-section {
+      padding: 8px 0 18px;
+    }
+    .w11-start-rec-item {
+      height: 52px;
+    }
+    .w11-start-footer {
+      height: 64px;
+    }
+  }
+
+  .w11-start-user-wrap {
+    position: relative;
   }
 
   .w11-start-user {
+    border: none;
+    background: transparent;
+    color: var(--win-text);
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
+    height: 40px;
+    padding: 0 12px 0 6px;
+    margin-left: -6px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    font-weight: 400;
+    cursor: default;
+  }
+
+  .w11-start-user:hover {
+    background: var(--win-hover);
+  }
+
+  /* Win11 Start Menu Account Card (1:1 复刻虚拟机左下角账户浮卡) */
+  .w11-user-popover {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: -18px;
+    width: 268px;
+    padding: 14px 16px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--win-surface-stroke-flyout);
+    background-color: var(--win-menu-bg);
+    background-image: var(--win-acrylic-noise);
+    -webkit-backdrop-filter: blur(40px) saturate(185%);
+    backdrop-filter: blur(40px) saturate(185%);
+    box-shadow: var(--win-shadow-menu);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 60;
+  }
+
+  [data-theme='light'] .w11-user-popover {
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+  }
+
+  .w11-user-popover[hidden] {
+    display: none;
+  }
+
+  .w11-user-popover__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .w11-user-popover__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     font-size: 12.5px;
     font-weight: 500;
+    color: var(--win-text);
+  }
+
+  .w11-user-popover__logo {
+    display: grid;
+    place-items: center;
+  }
+
+  .w11-user-popover__signout {
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--win-text);
+    font-size: 12.5px;
+    padding: 4px 10px;
+    cursor: default;
+  }
+
+  .w11-user-popover__signout:hover {
+    background: var(--win-hover);
+  }
+
+  .w11-user-popover__profile {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .w11-user-popover__avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #dcdcdc;
+    color: #424242;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .w11-user-popover__meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .w11-user-popover__meta strong {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--win-text);
+  }
+
+  .w11-user-popover__meta span {
+    font-size: 12px;
+    color: var(--win-text-secondary);
+  }
+
+  .w11-user-popover__link {
+    margin-top: 2px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--win-accent);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .w11-user-popover__link:hover {
+    text-decoration: underline;
   }
 
   .w11-start-avatar {
     width: 30px;
     height: 30px;
     border-radius: 50%;
-    background: var(--win-card-hover);
-    border: 1px solid var(--win-border);
+    background: #dcdcdc;
+    color: #424242;
     display: grid;
     place-items: center;
+    flex-shrink: 0;
   }
 
   .w11-icon-btn {
@@ -1227,7 +1991,7 @@ const { hostConfig = null } = Astro.props;
     background: var(--win-hover);
   }
 
-  /* 快速设置（对齐 win11React sidepane 布局与 Win11 滑块样式） */
+  /* 快速设置（1:1 复刻 Win11 24H2/25H2 三段式卡片：磁贴区 / 分隔线+滑块区 / 深底页脚） */
   .w11-quick-settings {
     right: 12px;
     bottom: 60px;
@@ -1235,68 +1999,146 @@ const { hostConfig = null } = Astro.props;
     overflow: hidden;
   }
 
-  .w11-qs-body {
-    padding: 18px 18px 16px;
+  .w11-qs-tiles-section {
+    padding: 20px 20px 18px;
   }
 
   .w11-qs-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 14px 12px;
-    margin-bottom: 20px;
+    gap: 16px 12px;
   }
 
   .w11-qs-cell {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
   }
 
   .w11-qs-tile {
     width: 100%;
-    height: 46px;
-    border-radius: 5px;
-    border: 1px solid var(--win-border);
-    background: var(--win-card-bg);
+    height: 48px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.065);
+    border-top-color: rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.062);
     color: var(--win-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: default;
+    transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+  }
+
+  [data-theme='light'] .w11-qs-tile {
+    border-color: rgba(0, 0, 0, 0.075);
+    border-bottom-color: rgba(0, 0, 0, 0.14);
+    background: rgba(255, 255, 255, 0.78);
+  }
+
+  .w11-qs-tile__icon {
     display: grid;
     place-items: center;
-    cursor: default;
-    transition: background-color 110ms ease, color 110ms ease;
+    height: 100%;
   }
 
   .w11-qs-tile:hover {
-    background: var(--win-card-hover);
+    background: rgba(255, 255, 255, 0.095);
+  }
+
+  [data-theme='light'] .w11-qs-tile:hover {
+    background: rgba(255, 255, 255, 0.94);
+  }
+
+  .w11-qs-tile:active {
+    background: rgba(255, 255, 255, 0.045);
   }
 
   .w11-qs-tile.is-active {
     background: var(--win-accent);
-    border-color: var(--win-accent);
+    border-color: rgba(255, 255, 255, 0.16);
+    border-bottom-color: rgba(0, 0, 0, 0.22);
     color: var(--win-accent-text);
   }
 
+  .w11-qs-tile.is-active:hover {
+    background: var(--win-accent-hover);
+  }
+
+  .w11-qs-tile.is-active:active {
+    background: var(--win-accent-pressed);
+  }
+
   .w11-qs-tile__label {
-    font-size: 11.5px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.2;
     color: var(--win-text);
   }
 
-  .w11-qs-sliders {
+  .w11-qs-sliders-section {
+    padding: 16px 16px 18px 14px;
+    border-top: 1px solid var(--win-divider);
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
 
   .w11-qs-slider-row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
+    min-height: 32px;
   }
 
-  .w11-qs-slider-icon {
+  .w11-qs-slider-icon,
+  .w11-qs-slider-icon-btn {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
     display: grid;
     place-items: center;
-    color: var(--win-text-secondary);
+    color: var(--win-text);
+    opacity: 0.88;
+    flex-shrink: 0;
+    padding: 0;
+    cursor: default;
+  }
+
+  .w11-qs-slider-icon-btn:hover {
+    background: var(--win-hover);
+    opacity: 1;
+  }
+
+  .w11-qs-slider-output {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 7px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--win-text);
+    opacity: 0.82;
+    flex-shrink: 0;
+    cursor: default;
+  }
+
+  .w11-qs-slider-output__chev {
+    display: grid;
+    place-items: center;
+    opacity: 0.72;
+  }
+
+  .w11-qs-slider-output:hover {
+    background: var(--win-hover);
+    opacity: 1;
   }
 
   .w11-qs-slider-row input[type='range'] {
@@ -1308,147 +2150,674 @@ const { hostConfig = null } = Astro.props;
     background: linear-gradient(
       90deg,
       var(--win-accent) var(--track-pct, 100%),
-      rgba(136, 136, 136, 0.45) var(--track-pct, 100%)
+      rgba(255, 255, 255, 0.24) var(--track-pct, 100%)
     );
-    cursor: pointer;
+    cursor: default;
+  }
+
+  [data-theme='light'] .w11-qs-slider-row input[type='range'] {
+    background: linear-gradient(
+      90deg,
+      var(--win-accent) var(--track-pct, 100%),
+      rgba(0, 0, 0, 0.22) var(--track-pct, 100%)
+    );
   }
 
   .w11-qs-slider-row input[type='range']::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
     background: var(--win-accent);
-    border: 4px solid #ffffff;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-    transition: transform 100ms ease;
+    border: 5px solid #454545;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 1px 3px rgba(0, 0, 0, 0.45);
+    transition: border-width 110ms var(--win-ease-decel);
   }
 
-  .w11-qs-slider-row input[type='range']::-webkit-slider-thumb:hover {
-    transform: scale(1.1);
+  [data-theme='light'] .w11-qs-slider-row input[type='range']::-webkit-slider-thumb {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.22);
+  }
+
+  .w11-qs-slider-row input[type='range']:hover::-webkit-slider-thumb {
+    border-width: 4px;
+  }
+
+  .w11-qs-slider-row input[type='range']:active::-webkit-slider-thumb {
+    border-width: 6px;
   }
 
   .w11-qs-footer {
-    height: 46px;
-    padding: 0 14px 0 18px;
+    height: 48px;
+    padding: 0 10px 0 18px;
     border-top: 1px solid var(--win-divider);
-    background: rgba(0, 0, 0, 0.14);
+    background: var(--win-flyout-footer-bg);
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
 
-  [data-theme='light'] .w11-qs-footer {
-    background: rgba(0, 0, 0, 0.03);
-  }
-
   .w11-qs-battery {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     font-size: 12px;
-    color: var(--win-text-secondary);
+    color: var(--win-text);
   }
 
-  /* 日历浮层 */
+  .w11-qs-battery__ico {
+    display: grid;
+    place-items: center;
+  }
+
+  .w11-qs-footer-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .w11-qs-footer-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* 通知中心 + 日历浮层（1:1 复刻 Win11 双独立 Acrylic 卡片 + 44px 正圆双行农历 + 三段灰阶 + 月/年缩放 + 专注底栏） */
   .w11-calendar-flyout {
     right: 12px;
     bottom: 60px;
-    width: 320px;
-    padding: 16px;
+    width: 348px;
+    max-height: calc(100% - 72px);
+    padding: 0;
+    background: transparent !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-radius: 0;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
-  .w11-cal-header {
-    padding-bottom: 12px;
-    margin-bottom: 10px;
+  .w11-nc-card-shell,
+  .w11-cal-card-shell {
+    border-radius: 8px;
+    border: 1px solid var(--win-surface-stroke-flyout);
+    background-color: var(--win-flyout-bg);
+    background-image: var(--win-acrylic-noise);
+    -webkit-backdrop-filter: saturate(185%) blur(48px);
+    backdrop-filter: saturate(185%) blur(48px);
+    box-shadow: var(--win-shadow-flyout);
+    overflow: hidden;
+  }
+
+  .w11-shell[data-mica='off'] .w11-nc-card-shell,
+  .w11-shell[data-mica='off'] .w11-cal-card-shell {
+    background-color: var(--win-mica-bg);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .w11-nc-card-shell {
+    flex: 1 1 140px;
+    display: flex;
+    flex-direction: column;
+    min-height: 88px;
+    max-height: 210px;
+  }
+
+  .w11-cal-card-shell {
+    flex: 0 0 auto;
+  }
+
+  .w11-nc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 8px;
+  }
+
+  .w11-nc-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--win-text);
+  }
+
+  .w11-nc-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .w11-nc-clear {
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-top-color: rgba(255, 255, 255, 0.14);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--win-text);
+    font-size: 12px;
+    cursor: default;
+  }
+
+  [data-theme='light'] .w11-nc-clear {
+    border-color: rgba(0, 0, 0, 0.09);
+    background: rgba(255, 255, 255, 0.8);
+  }
+
+  .w11-nc-clear:hover {
+    background: var(--win-card-hover);
+  }
+
+  .w11-cal-sq-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.095);
+    border-top-color: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--win-text);
+    display: grid;
+    place-items: center;
+    cursor: default;
+    transition: background-color 110ms ease, border-color 110ms ease;
+  }
+
+  .w11-cal-sq-btn.is-sm {
+    width: 26px;
+    height: 26px;
+    border-radius: 4px;
+  }
+
+  [data-theme='light'] .w11-cal-sq-btn {
+    border-color: rgba(0, 0, 0, 0.09);
+    background: rgba(255, 255, 255, 0.82);
+  }
+
+  .w11-cal-sq-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.105);
+  }
+
+  [data-theme='light'] .w11-cal-sq-btn:hover:not(:disabled) {
+    background: #ffffff;
+  }
+
+  .w11-cal-sq-btn:disabled {
+    opacity: 0.36;
+  }
+
+  .w11-cal-sq-btn.is-active {
+    background: var(--win-accent);
+    border-color: var(--win-accent);
+    color: var(--win-accent-text);
+  }
+
+  .w11-nc-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 16px 14px;
+    overflow-y: auto;
+  }
+
+  .w11-nc-empty {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.80);
+  }
+
+  [data-theme='light'] .w11-nc-empty {
+    color: rgba(27, 27, 31, 0.72);
+  }
+
+  .w11-nc-item {
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--win-ctrl-border);
+    border-top-color: var(--win-ctrl-border-top);
+    background: var(--win-card-bg);
+  }
+
+  .w11-nc-item-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--win-text-tertiary);
+    margin-bottom: 3px;
+  }
+
+  .w11-nc-item strong {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .w11-nc-item p {
+    margin: 2px 0 0;
+    font-size: 11.5px;
+    color: var(--win-text-secondary);
+  }
+
+  .w11-cal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    background: var(--win-flyout-footer-bg);
     border-bottom: 1px solid var(--win-divider);
   }
 
+  .w11-cal-card-shell.is-collapsed .w11-cal-top {
+    border-bottom: none;
+  }
+
+  .w11-cal-top-dates {
+    border: none;
+    background: transparent;
+    padding: 2px 4px;
+    margin: -2px -4px;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    text-align: left;
+    cursor: default;
+  }
+
+  .w11-cal-top-dates:hover .w11-cal-today {
+    color: var(--win-accent);
+  }
+
   .w11-cal-today {
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 14.5px;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--win-text);
+    transition: color 100ms ease;
+  }
+
+  .w11-cal-lunar-full {
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--win-text-secondary);
+  }
+
+  .w11-cal-body {
+    padding: 12px 14px 10px;
+  }
+
+  .w11-cal-month-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 10px 6px;
   }
 
   .w11-cal-month {
-    margin-top: 3px;
-    font-size: 12px;
+    border: none;
+    background: transparent;
+    padding: 4px 8px;
+    margin: -4px -8px;
+    border-radius: 4px;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--win-text);
+    cursor: default;
+  }
+
+  .w11-cal-month:hover:not(:disabled) {
+    background: var(--win-hover);
+  }
+
+  .w11-cal-nav {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-right: 4px;
+  }
+
+  .w11-cal-nav-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
     color: var(--win-text-secondary);
+    display: grid;
+    place-items: center;
+    cursor: default;
+  }
+
+  .w11-cal-nav-btn svg {
+    width: 9px;
+    height: 9px;
+  }
+
+  .w11-cal-nav-btn:hover {
+    background: var(--win-hover);
+    color: var(--win-text);
   }
 
   .w11-cal-weekdays,
   .w11-cal-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
     text-align: center;
   }
 
   .w11-cal-weekdays {
-    font-size: 11.5px;
-    color: var(--win-text-secondary);
-    margin-bottom: 6px;
+    height: 34px;
+    align-items: center;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--win-text);
+    margin-bottom: 2px;
+  }
+
+  .w11-cal-grid {
+    row-gap: 2px;
   }
 
   .w11-cal-day {
-    height: 34px;
-    display: grid;
-    place-items: center;
+    width: 43px;
+    height: 43px;
+    margin: 0 auto;
+    padding: 0;
+    border: 1.5px solid transparent;
     border-radius: 50%;
-    font-size: 12.5px;
+    background: transparent;
+    color: var(--win-text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: default;
+    transition: background-color 90ms ease, border-color 90ms ease;
   }
 
-  .w11-cal-day:hover {
-    background: var(--win-hover);
+  .w11-cal-day__num {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.05;
+  }
+
+  .w11-cal-day__lunar {
+    font-size: 10.5px;
+    line-height: 1.05;
+    opacity: 0.72;
+  }
+
+  .w11-cal-day:hover:not(.is-today) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  [data-theme='light'] .w11-cal-day:hover:not(.is-today) {
+    background: rgba(0, 0, 0, 0.055);
   }
 
   .w11-cal-day.is-muted {
     color: var(--win-text-tertiary);
   }
 
+  .w11-cal-day.is-muted .w11-cal-day__lunar {
+    opacity: 0.76;
+  }
+
+  .w11-cal-day.is-selected {
+    border-color: var(--win-accent);
+  }
+
   .w11-cal-day.is-today {
+    background: var(--win-accent);
+    color: var(--win-accent-text);
+  }
+
+  .w11-cal-day.is-today .w11-cal-day__num {
+    font-weight: 600;
+  }
+
+  .w11-cal-day.is-today .w11-cal-day__lunar {
+    opacity: 0.90;
+  }
+
+  /* 12-Month & 10-Year Zoom Grid (1:1 Win11 Calendar Picker) */
+  .w11-cal-zoom-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px 6px;
+    padding: 10px 4px 12px;
+  }
+
+  .w11-cal-zoom-cell {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto;
+    border: 1.5px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--win-text);
+    font-size: 13.5px;
+    font-weight: 400;
+    display: grid;
+    place-items: center;
+    cursor: default;
+    transition: background-color 90ms ease;
+  }
+
+  .w11-cal-zoom-cell:hover:not(.is-today) {
+    background: var(--win-hover);
+  }
+
+  .w11-cal-zoom-cell.is-muted {
+    color: var(--win-text-tertiary);
+  }
+
+  .w11-cal-zoom-cell.is-today {
     background: var(--win-accent);
     color: var(--win-accent-text);
     font-weight: 600;
   }
 
+  .w11-cal-focus {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 16px;
+    background: var(--win-flyout-footer-bg);
+    border-top: 1px solid var(--win-divider);
+  }
+
+  .w11-cal-focus-stepper {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .w11-cal-focus-mins {
+    min-width: 62px;
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--win-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .w11-cal-focus-mins strong {
+    font-weight: 600;
+  }
+
+  .w11-cal-focus-btn {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-top-color: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.065);
+    color: var(--win-text);
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: default;
+    transition: background-color 110ms ease;
+  }
+
+  .w11-cal-focus-btn__ico {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  [data-theme='light'] .w11-cal-focus-btn {
+    border-color: rgba(0, 0, 0, 0.10);
+    background: rgba(255, 255, 255, 0.88);
+  }
+
+  .w11-cal-focus-btn:hover {
+    background: rgba(255, 255, 255, 0.115);
+  }
+
+  [data-theme='light'] .w11-cal-focus-btn:hover {
+    background: #ffffff;
+  }
+
+  @media (max-height: 700px) {
+    .w11-cal-day {
+      width: 39px;
+      height: 39px;
+      gap: 1px;
+    }
+    .w11-cal-day__num {
+      font-size: 13.5px;
+    }
+    .w11-cal-day__lunar {
+      font-size: 10px;
+    }
+    .w11-cal-weekdays {
+      height: 28px;
+    }
+    .w11-cal-body {
+      padding: 10px 14px 8px;
+    }
+  }
+
+  .w11-cal-focus-btn.is-running {
+    background: var(--win-accent);
+    border-color: var(--win-accent);
+    color: var(--win-accent-text);
+  }
+
+  .w11-cal-focus-btn__ico {
+    display: grid;
+    place-items: center;
+  }
+
+  @media (max-height: 790px) {
+    .w11-calendar-flyout {
+      gap: 8px;
+    }
+    .w11-nc-card-shell {
+      flex: 1 1 116px;
+      min-height: 84px;
+      max-height: 150px;
+    }
+    .w11-cal-top {
+      padding: 10px 14px;
+    }
+    .w11-cal-body {
+      padding: 8px 12px 6px;
+    }
+    .w11-cal-month-bar {
+      padding-bottom: 6px;
+    }
+    .w11-cal-weekdays {
+      height: 24px;
+      margin-bottom: 2px;
+    }
+    .w11-cal-day {
+      width: 34px;
+      height: 34px;
+    }
+    .w11-cal-day__num {
+      font-size: 12px;
+    }
+    .w11-cal-day__lunar {
+      font-size: 9px;
+    }
+    .w11-cal-focus {
+      padding: 8px 12px;
+    }
+  }
+
   /* 托盘溢出面板 */
   .w11-tray-overflow {
-    right: 160px;
-    bottom: 60px;
-    padding: 8px;
+    right: 136px;
+    bottom: 58px;
+    padding: 4px;
     display: flex;
-    gap: 6px;
+    gap: 2px;
   }
 
   .w11-tray-overflow__item {
-    width: 34px;
-    height: 34px;
-    border-radius: 5px;
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
     display: grid;
     place-items: center;
+    cursor: default;
   }
 
   .w11-tray-overflow__item:hover {
     background: var(--win-hover);
   }
 
-  /* 右键菜单（Win11 经典紧凑比例） */
+  /* 右键菜单（1:1 复刻真机 Win11 24H2 紧凑暗灰 Acrylic + 贯通分割线 + 双列勾选/图标 + 快捷键） */
   .w11-context-menu {
     display: none;
     position: absolute;
     z-index: 2000;
-    min-width: 174px;
-    padding: 3px;
-    border-radius: 6px;
-    border: 1px solid var(--win-border);
-    background: var(--win-menu-bg);
-    -webkit-backdrop-filter: saturate(2) blur(24px);
-    backdrop-filter: saturate(2) blur(24px);
+    min-width: 184px;
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--win-surface-stroke-flyout);
+    background-color: rgba(44, 44, 44, 0.90);
+    background-image: var(--win-acrylic-noise);
+    -webkit-backdrop-filter: saturate(180%) blur(36px);
+    backdrop-filter: saturate(180%) blur(36px);
     box-shadow: var(--win-shadow-menu);
+  }
+
+  [data-theme='light'] .w11-context-menu {
+    background-color: rgba(249, 249, 249, 0.92);
   }
 
   .w11-context-menu.is-open {
     display: block;
+    animation: w11CtxFadeIn 105ms var(--win-ease-decel);
+  }
+
+  @keyframes w11CtxFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .w11-context-menu.is-taskbar-menu {
@@ -1496,23 +2865,26 @@ const { hostConfig = null } = Astro.props;
   .w11-ctx-list {
     display: flex;
     flex-direction: column;
-    gap: 0;
+    gap: 2px;
   }
 
   .w11-ctx-item {
     position: relative;
-    height: 22px;
-    padding: 0 8px;
+    height: 30px;
+    padding: 0 10px 0 10px;
     border-radius: 4px;
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 12px;
+    gap: 11px;
+    font-size: 12.5px;
     line-height: 1;
+    color: var(--win-text);
     cursor: default;
+    transition: background-color 80ms ease;
   }
 
-  .w11-ctx-item:hover:not(.is-disabled) {
+  .w11-ctx-item:hover:not(.is-disabled),
+  .w11-ctx-item.is-sub-open:not(.is-disabled) {
     background: var(--win-hover);
   }
 
@@ -1521,9 +2893,19 @@ const { hostConfig = null } = Astro.props;
     pointer-events: none;
   }
 
-  .w11-ctx-icon {
-    width: 14px;
+  .w11-ctx-check {
+    width: 12px;
     height: 14px;
+    margin-right: -3px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    color: var(--win-text);
+  }
+
+  .w11-ctx-icon {
+    width: 16px;
+    height: 16px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
@@ -1531,20 +2913,22 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-ctx-icon svg {
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     display: block;
   }
 
   .w11-ctx-dot {
-    font-size: 11px;
-    line-height: 1;
-    color: var(--win-text);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    display: block;
   }
 
   .w11-ctx-checkglyph {
-    font-size: 10px;
-    line-height: 1;
+    display: grid;
+    place-items: center;
     color: var(--win-text);
   }
 
@@ -1553,37 +2937,61 @@ const { hostConfig = null } = Astro.props;
     white-space: nowrap;
   }
 
+  .w11-ctx-shortcut {
+    margin-left: 18px;
+    font-size: 11.5px;
+    color: var(--win-text-tertiary);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
   .w11-ctx-arrow {
+    width: 10px;
+    height: 10px;
+    margin-left: 8px;
     color: var(--win-text-secondary);
-    font-size: 11px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .w11-ctx-arrow svg {
+    width: 9px;
+    height: 9px;
+    display: block;
   }
 
   .w11-ctx-divider {
     height: 1px;
-    margin: 3px 6px;
+    margin: 4px -4px;
     background: var(--win-divider);
   }
 
   .w11-ctx-submenu {
     display: none;
     position: absolute;
-    left: calc(100% + 2px);
-    top: -3px;
-    min-width: 136px;
-    padding: 3px;
-    border-radius: 6px;
-    border: 1px solid var(--win-border);
-    background: var(--win-menu-bg);
-    -webkit-backdrop-filter: saturate(2) blur(24px);
-    backdrop-filter: saturate(2) blur(24px);
+    left: calc(100% - 2px);
+    top: -5px;
+    min-width: 164px;
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--win-surface-stroke-flyout);
+    background-color: rgba(44, 44, 44, 0.92);
+    background-image: var(--win-acrylic-noise);
+    -webkit-backdrop-filter: saturate(180%) blur(36px);
+    backdrop-filter: saturate(180%) blur(36px);
     box-shadow: var(--win-shadow-menu);
+  }
+
+  [data-theme='light'] .w11-ctx-submenu {
+    background-color: rgba(249, 249, 249, 0.94);
   }
 
   .w11-ctx-item.has-sub.is-sub-open > .w11-ctx-submenu {
     display: flex;
   }
 
-  /* Power Flyouts (Start Menu & Sign-in) */
+  /* Power Flyouts (1:1 复刻 Win11 原生居中半透 Acrylic 暗边菜单) */
   .w11-start-power-wrap,
   .w11-signin-power-wrap {
     position: relative;
@@ -1591,24 +2999,36 @@ const { hostConfig = null } = Astro.props;
 
   .w11-power-popover {
     position: absolute;
-    bottom: calc(100% + 10px);
-    right: -6px;
-    min-width: 152px;
-    padding: 5px;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    min-width: 0;
+    padding: 4px;
     border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(34, 34, 38, 0.94);
-    backdrop-filter: blur(28px);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    border: 1px solid var(--win-surface-stroke-flyout);
+    background-color: var(--win-menu-bg);
+    background-image: var(--win-acrylic-noise);
+    -webkit-backdrop-filter: blur(40px) saturate(185%);
+    backdrop-filter: blur(40px) saturate(185%);
+    box-shadow: var(--win-shadow-menu);
     display: flex;
     flex-direction: column;
     gap: 2px;
     z-index: 60;
   }
 
+  .w11-power-popover.is-login {
+    left: auto;
+    right: 0;
+    transform: none;
+    border-color: rgba(0, 0, 0, 0.42);
+    background-color: rgba(44, 44, 44, 0.80);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.045);
+  }
+
   :root[data-theme='light'] .w11-power-popover:not(.is-login) {
-    background: rgba(246, 246, 248, 0.96);
-    border-color: rgba(0, 0, 0, 0.1);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   }
 
   .w11-power-popover[hidden] {
@@ -1619,12 +3039,27 @@ const { hostConfig = null } = Astro.props;
     border: none;
     background: transparent;
     color: var(--win-text);
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 5px;
-    font-size: 12.5px;
+    height: 34px;
+    padding: 0 13px 0 10px;
+    border-radius: 4px;
+    font-size: 13.5px;
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    white-space: nowrap;
     text-align: left;
     cursor: default;
+    transition: background-color 90ms ease;
+  }
+
+  .w11-power-item__ico {
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    opacity: 0.92;
   }
 
   .w11-power-popover.is-login .w11-power-item {
@@ -1632,20 +3067,24 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-power-item:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.075);
   }
 
   :root[data-theme='light'] .w11-power-popover:not(.is-login) .w11-power-item:hover {
-    background: rgba(0, 0, 0, 0.055);
+    background: rgba(0, 0, 0, 0.05);
   }
 
   .w11-power-divider {
     height: 1px;
-    margin: 3px 6px;
-    background: rgba(255, 255, 255, 0.1);
+    margin: 3px 8px;
+    background: rgba(255, 255, 255, 0.08);
   }
 
-  /* Win11 Lock Screen & Sign-in Overlay */
+  :root[data-theme='light'] .w11-power-popover:not(.is-login) .w11-power-divider {
+    background: rgba(0, 0, 0, 0.08);
+  }
+
+  /* Win11 Lock Screen & Sign-in Overlay (1:1 Win11 Bloom Blur & ProgressRing) */
   .w11-lockscreen {
     position: absolute;
     inset: 0;
@@ -1664,26 +3103,24 @@ const { hostConfig = null } = Astro.props;
 
   .w11-lock-bg {
     position: absolute;
-    inset: 0;
+    inset: -24px;
     background-size: cover;
     background-position: center;
-    filter: brightness(1.16) saturate(1.18);
+    filter: brightness(1.06) saturate(1.12);
     transform: scale(1.02);
     transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), filter 380ms ease;
   }
 
   .w11-lockscreen.is-signin .w11-lock-bg {
-    transform: scale(1.07);
-    filter: brightness(0.9) saturate(1.08);
+    transform: scale(1.06);
+    filter: blur(22px) brightness(0.84) saturate(1.08);
   }
 
   .w11-lock-blur-veil {
     position: absolute;
     inset: 0;
     opacity: 0;
-    background: radial-gradient(circle at 50% 42%, rgba(8, 22, 68, 0.16), rgba(4, 10, 32, 0.42));
-    backdrop-filter: blur(26px) saturate(1.1);
-    -webkit-backdrop-filter: blur(26px) saturate(1.1);
+    background: radial-gradient(circle at 50% 42%, rgba(6, 16, 48, 0.14), rgba(4, 10, 28, 0.34));
     transition: opacity 320ms ease;
   }
 
@@ -1699,7 +3136,7 @@ const { hostConfig = null } = Astro.props;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: min(12vh, 106px);
+    padding-top: min(14vh, 118px);
     cursor: default;
     transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 240ms ease;
   }
@@ -1712,14 +3149,14 @@ const { hostConfig = null } = Astro.props;
 
   .w11-lock-clock-box {
     text-align: center;
-    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.32);
+    text-shadow: 0 3px 22px rgba(0, 0, 0, 0.28);
   }
 
   .w11-lock-time {
-    font-size: 96px;
+    font-size: clamp(72px, 11vh, 104px);
     font-weight: 600;
     line-height: 1.02;
-    letter-spacing: -1.5px;
+    letter-spacing: -2px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -1731,32 +3168,12 @@ const { hostConfig = null } = Astro.props;
     color: rgba(255, 255, 255, 0.96);
   }
 
-  .w11-lock-hint {
-    position: absolute;
-    bottom: 26px;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 5px 14px;
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.24);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.78);
-    letter-spacing: 0.3px;
-    opacity: 0.72;
-    transition: opacity 180ms ease;
-  }
-
-  .w11-lock-curtain:hover .w11-lock-hint {
-    opacity: 1;
-  }
-
   .w11-lock-curtain-tray {
     position: absolute;
     right: 28px;
     bottom: 24px;
     color: rgba(255, 255, 255, 0.92);
-    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.36));
   }
 
   .w11-signin-pane {
@@ -1781,37 +3198,37 @@ const { hostConfig = null } = Astro.props;
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-top: -40px;
+    margin-top: -36px;
   }
 
   .w11-signin-avatar {
-    width: 148px;
-    height: 148px;
+    width: 184px;
+    height: 184px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.13);
     display: grid;
     place-items: center;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   }
 
   .w11-signin-avatar svg {
-    width: 78px;
-    height: 78px;
+    width: 102px;
+    height: 102px;
   }
 
   .w11-signin-user {
-    margin: 18px 0 18px;
-    font-size: 24px;
+    margin: 16px 0 20px;
+    font-size: 32px;
     font-weight: 500;
+    letter-spacing: 0.2px;
     color: #ffffff;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
   }
 
   .w11-signin-form {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
   }
 
   .w11-signin-form[hidden] {
@@ -1820,22 +3237,22 @@ const { hostConfig = null } = Astro.props;
 
   .w11-signin-input-box {
     position: relative;
-    width: 262px;
-    height: 36px;
+    width: 280px;
+    height: 34px;
     display: flex;
     align-items: center;
     border-radius: 4px;
-    background: rgba(16, 20, 34, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-bottom: 2px solid #4cc2ff;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    background: rgba(24, 24, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    border-bottom: 2px solid var(--win-accent, #4cc2ff);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
   }
 
   .w11-signin-input {
     flex: 1;
     min-width: 0;
     height: 100%;
-    padding: 0 8px 0 12px;
+    padding: 0 8px 0 11px;
     border: none;
     background: transparent;
     color: #ffffff;
@@ -1846,7 +3263,7 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-signin-input::placeholder {
-    color: rgba(255, 255, 255, 0.65);
+    color: rgba(255, 255, 255, 0.68);
   }
 
   .w11-signin-eye,
@@ -1856,10 +3273,10 @@ const { hostConfig = null } = Astro.props;
     border: none;
     border-radius: 3px;
     background: transparent;
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.88);
     display: grid;
     place-items: center;
-    cursor: pointer;
+    cursor: default;
     flex-shrink: 0;
   }
 
@@ -1874,8 +3291,20 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-signin-tip {
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.62);
+    padding: 4px 8px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.86);
+    cursor: pointer;
+    text-decoration: none;
+    transition: color 100ms ease, background-color 100ms ease;
+  }
+
+  .w11-signin-tip:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
   }
 
   .w11-signin-tip code {
@@ -1891,7 +3320,8 @@ const { hostConfig = null } = Astro.props;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: 22px;
+    margin-top: 6px;
     text-align: center;
   }
 
@@ -1901,8 +3331,10 @@ const { hostConfig = null } = Astro.props;
 
   .w11-signin-error-msg {
     margin: 0;
-    font-size: 14px;
-    color: rgba(255, 255, 255, 0.94);
+    font-size: 14.5px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.96);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
   }
 
   .w11-signin-error-hint {
@@ -1912,26 +3344,82 @@ const { hostConfig = null } = Astro.props;
   }
 
   .w11-signin-ok-btn {
-    min-width: 112px;
-    height: 34px;
-    padding: 0 24px;
+    min-width: 124px;
+    height: 32px;
+    padding: 0 28px;
     border-radius: 4px;
-    border: 1px solid rgba(255, 255, 255, 0.55);
-    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.14);
     color: #ffffff;
     font-size: 13.5px;
-    cursor: pointer;
+    cursor: default;
+    outline: none;
+    transition: background-color 100ms ease, border-color 100ms ease;
+  }
+
+  .w11-signin-ok-btn:focus {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 1px #ffffff;
   }
 
   .w11-signin-ok-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .w11-signin-reset-form {
+    width: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .w11-signin-reset-form[hidden] {
+    display: none;
+  }
+
+  .w11-reset-field {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .w11-reset-q {
+    font-size: 13px;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.94);
+    text-align: left;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  .w11-reset-input-box {
+    width: 100%;
+    border-bottom-color: rgba(255, 255, 255, 0.45);
+  }
+
+  .w11-reset-input-box:focus-within {
+    border-bottom-color: var(--win-accent, #4cc2ff);
+  }
+
+  .w11-reset-err {
+    width: 100%;
+    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.94);
+    text-align: center;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+  }
+
+  .w11-reset-err[hidden] {
+    display: none;
   }
 
   .w11-signin-welcome {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-    gap: 16px;
+    justify-content: center;
+    gap: 14px;
     margin-top: 8px;
   }
 
@@ -1939,26 +3427,47 @@ const { hostConfig = null } = Astro.props;
     display: none;
   }
 
-  .w11-signin-spinner {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 3px solid transparent;
-    border-top-color: #ffffff;
-    border-right-color: rgba(255, 255, 255, 0.72);
-    animation: w11Spin 0.85s linear infinite;
+  .w11-progress-ring {
+    width: 26px;
+    height: 26px;
+    animation: w11RingRotate 2.4s linear infinite;
+    flex-shrink: 0;
   }
 
-  @keyframes w11Spin {
-    to {
+  .w11-progress-ring__arc {
+    stroke: #ffffff;
+    stroke-dasharray: 24, 76;
+    stroke-dashoffset: 0;
+    animation: w11RingDash 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  @keyframes w11RingRotate {
+    100% {
       transform: rotate(360deg);
     }
   }
 
+  @keyframes w11RingDash {
+    0% {
+      stroke-dasharray: 22, 78;
+      stroke-dashoffset: 0;
+    }
+    50% {
+      stroke-dasharray: 50, 50;
+      stroke-dashoffset: -16;
+    }
+    100% {
+      stroke-dasharray: 22, 78;
+      stroke-dashoffset: -72;
+    }
+  }
+
   .w11-signin-welcome-text {
-    font-size: 18px;
+    font-size: 22px;
     font-weight: 400;
+    letter-spacing: 0.4px;
     color: #ffffff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   }
 
   .w11-signin-tray {
@@ -1981,7 +3490,7 @@ const { hostConfig = null } = Astro.props;
     font-size: 14px;
     display: inline-grid;
     place-items: center;
-    cursor: pointer;
+    cursor: default;
   }
 
   .w11-signin-tray-btn:hover {
@@ -2018,10 +3527,12 @@ const { hostConfig = null } = Astro.props;
     pointer-events: auto;
     padding: 12px 14px;
     border-radius: 8px;
-    background: var(--win-flyout-bg, rgba(36, 37, 40, 0.92));
-    border: 1px solid var(--win-border-strong, rgba(255, 255, 255, 0.16));
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(22px) saturate(1.4);
+    background-color: var(--win-flyout-bg);
+    background-image: var(--win-acrylic-noise);
+    border: 1px solid var(--win-surface-stroke-flyout);
+    box-shadow: var(--win-shadow-menu);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    backdrop-filter: blur(40px) saturate(180%);
     color: var(--win-text, #f3f3f3);
   }
 
@@ -2038,7 +3549,7 @@ const { hostConfig = null } = Astro.props;
     border: none;
     background: transparent;
     color: var(--win-text-secondary, #b8b8b8);
-    cursor: pointer;
+    cursor: default;
     padding: 0 4px;
     font-size: 12px;
   }

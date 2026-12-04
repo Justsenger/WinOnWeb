@@ -25,10 +25,21 @@ export function createWindowCompositor(
     createBoundShellApi,
     root,
   } = context;
+  const fullscreenControls = new Map<
+    number,
+    {
+      isFullscreen: () => boolean;
+      setFullscreen: (active: boolean) => void;
+      cleanup: () => void;
+    }
+  >();
+
   function renderWindows() {
     const activeSet = new Set(store.state.windows.map((w) => w.wid));
     for (const [wid, el] of windowElements.entries()) {
       if (!activeSet.has(wid)) {
+        fullscreenControls.get(wid)?.cleanup();
+        fullscreenControls.delete(wid);
         mountedApps.get(wid)?.unbind?.();
         mountedApps.get(wid)?.lifecycle.destroy?.();
         mountedApps.delete(wid);
@@ -41,7 +52,7 @@ export function createWindowCompositor(
       let winEl = windowElements.get(win.wid);
       if (!winEl) {
         winEl = document.createElement('section');
-        winEl.className = 'w11-window';
+        winEl.className = 'w11-window is-entering';
         winEl.dataset.wid = String(win.wid);
         winEl.dataset.pid = String(win.pid);
         winEl.dataset.instanceId = win.instanceId;
@@ -53,11 +64,14 @@ export function createWindowCompositor(
               <span class="w11-win-title-text">${escapeHtml(win.title)}</span>
             </div>
             <div class="w11-win-controls">
-              <button type="button" class="w11-win-ctrl" data-win-min="${win.wid}" aria-label="最小化">${UI_ICONS.minimize}</button>
-              <button type="button" class="w11-win-ctrl" data-win-max="${win.wid}" aria-label="最大化">${UI_ICONS.maximize}</button>
-              <button type="button" class="w11-win-ctrl is-close" data-win-close="${win.wid}" aria-label="关闭">${UI_ICONS.close}</button>
+              <button type="button" class="w11-win-ctrl w11-game-fullscreen" data-win-fs="${win.wid}" aria-label="应用内全屏 (Alt+Enter)" title="应用内全屏 (Alt+Enter)" aria-pressed="false">${UI_ICONS.windowFullscreen}</button>
+              <button type="button" class="w11-win-ctrl" data-win-min="${win.wid}" aria-label="最小化" title="最小化">${UI_ICONS.minimize}</button>
+              <button type="button" class="w11-win-ctrl" data-win-max="${win.wid}" aria-label="最大化" title="最大化">${UI_ICONS.maximize}</button>
+              <button type="button" class="w11-win-ctrl is-close" data-win-close="${win.wid}" aria-label="关闭" title="关闭">${UI_ICONS.close}</button>
             </div>
           </header>
+          <div class="w11-fs-hover-zone" aria-hidden="true"></div>
+          <div class="w11-fs-toast" role="status" aria-live="polite">已进入应用全屏 · 移至顶部边缘或按 <kbd>Alt</kbd>+<kbd>Enter</kbd> 退出</div>
           <div class="w11-win-body" data-win-body="${win.wid}"></div>
           <div class="w11-resize-handle is-n" data-resize="n"></div>
           <div class="w11-resize-handle is-s" data-resize="s"></div>
@@ -70,6 +84,8 @@ export function createWindowCompositor(
         `;
         windowsLayerEl.appendChild(winEl);
         windowElements.set(win.wid, winEl);
+        const enteredEl = winEl;
+        requestAnimationFrame(() => enteredEl.classList.remove('is-entering'));
       }
 
       const isActive = store.state.activeWid === win.wid;
@@ -83,6 +99,8 @@ export function createWindowCompositor(
       winEl.style.top = `${win.y}px`;
       winEl.style.width = `${win.width}px`;
       winEl.style.height = `${win.height}px`;
+      winEl.style.setProperty('--win-x', `${win.x}px`);
+      winEl.style.setProperty('--win-y', `${win.y}px`);
       winEl.style.zIndex = String(win.zIndex);
 
       const titleTextEl = winEl.querySelector<HTMLElement>('.w11-win-title-text');
@@ -118,23 +136,78 @@ export function createWindowCompositor(
             entry.authorize = boundShell.ensurePermission;
             // A mount can synchronously update its title and re-enter renderWindows.
             mountedApps.set(win.wid, entry);
-            const button = manifest.window?.fullscreen ? document.createElement('button') : null;
+            const canFullscreen = win.maximizable || Boolean(manifest.window?.fullscreen);
+            const fsBtn = winEl.querySelector<HTMLButtonElement>(`[data-win-fs="${win.wid}"]`);
+            const titlebarEl = winEl.querySelector<HTMLElement>('.w11-win-titlebar');
+            const hoverZoneEl = winEl.querySelector<HTMLElement>('.w11-fs-hover-zone');
+            const toastEl = winEl.querySelector<HTMLElement>('.w11-fs-toast');
+            let fsActive = false;
+            let hideChromeTimer = 0;
+            let toastTimer = 0;
+
+            const revealFsChrome = () => {
+              if (!fsActive || document.pointerLockElement) return;
+              window.clearTimeout(hideChromeTimer);
+              winEl!.classList.add('is-fs-chrome-revealed');
+            };
+            const scheduleHideFsChrome = () => {
+              if (!fsActive) return;
+              window.clearTimeout(hideChromeTimer);
+              hideChromeTimer = window.setTimeout(() => {
+                winEl!.classList.remove('is-fs-chrome-revealed');
+              }, 360);
+            };
+
+            hoverZoneEl?.addEventListener('pointerenter', revealFsChrome);
+            hoverZoneEl?.addEventListener('pointerdown', revealFsChrome);
+            titlebarEl?.addEventListener('pointerenter', () => {
+              if (fsActive) window.clearTimeout(hideChromeTimer);
+            });
+            titlebarEl?.addEventListener('pointerleave', scheduleHideFsChrome);
+
             function setFullscreen(active: boolean) {
-              if (!button) return;
-              winEl!.classList.toggle('is-game-fullscreen', active);
-              button.setAttribute('aria-pressed', String(active));
-              button.title = active ? '退出窗口全屏' : '窗口全屏';
-              button.setAttribute('aria-label', button.title);
-              entry.lifecycle.onFullscreenChange?.(active);
+              if (!canFullscreen) return;
+              const next = Boolean(active);
+              const changed = next !== fsActive;
+              fsActive = next;
+              window.clearTimeout(hideChromeTimer);
+              window.clearTimeout(toastTimer);
+              winEl!.classList.toggle('is-game-fullscreen', next);
+              winEl!.classList.remove('is-fs-chrome-revealed');
+              if (fsBtn) {
+                fsBtn.hidden = false;
+                fsBtn.setAttribute('aria-pressed', String(next));
+                fsBtn.innerHTML = next ? UI_ICONS.windowExitFullscreen : UI_ICONS.windowFullscreen;
+                fsBtn.title = next ? '退出应用全屏 (Alt+Enter)' : '应用内全屏 (Alt+Enter)';
+                fsBtn.setAttribute('aria-label', fsBtn.title);
+              }
+              if (toastEl) {
+                if (next) {
+                  toastEl.classList.add('is-visible');
+                  toastTimer = window.setTimeout(() => toastEl.classList.remove('is-visible'), 2400);
+                } else {
+                  toastEl.classList.remove('is-visible');
+                }
+              }
+              if (next && store.state.activeWid !== win.wid) {
+                store.focusWindow(win.wid);
+              }
+              if (changed) {
+                entry.lifecycle.onFullscreenChange?.(next);
+              }
             }
-            if (button) {
-              button.type = 'button';
-              button.className = 'w11-win-ctrl w11-game-fullscreen';
-              button.innerHTML = UI_ICONS.maximize;
-              button.onclick = () => setFullscreen(button.getAttribute('aria-pressed') !== 'true');
-              winEl.querySelector('.w11-win-controls')?.prepend(button);
-              setFullscreen(false);
+
+            if (fsBtn) {
+              fsBtn.hidden = !canFullscreen;
             }
+            fullscreenControls.set(win.wid, {
+              isFullscreen: () => fsActive,
+              setFullscreen,
+              cleanup: () => {
+                window.clearTimeout(hideChromeTimer);
+                window.clearTimeout(toastTimer);
+              },
+            });
             try {
               entry.lifecycle = mountAppInstance(
                 {
@@ -194,11 +267,16 @@ export function createWindowCompositor(
           const mounted = mountedApps.get(win.wid)!;
           if (mounted.lastFocused !== isActive) {
             mounted.lastFocused = isActive;
+            if (!isActive) {
+              winEl.classList.remove('is-fs-chrome-revealed');
+              winEl.querySelector('.w11-fs-toast')?.classList.remove('is-visible');
+            }
             mounted.lifecycle.onFocusChange?.(isActive);
           }
           if (mounted.lastMinimized !== win.minimized) {
-            if (win.minimized && winEl.classList.contains('is-game-fullscreen'))
-              winEl.querySelector<HTMLButtonElement>('.w11-game-fullscreen')?.click();
+            if (win.minimized && fullscreenControls.get(win.wid)?.isFullscreen()) {
+              fullscreenControls.get(win.wid)?.setFullscreen(false);
+            }
             mounted.lastMinimized = win.minimized;
             mounted.lifecycle.onVisibilityChange?.(win.minimized);
           }
@@ -295,6 +373,8 @@ export function createWindowCompositor(
         winEl.style.top = `${y}px`;
         winEl.style.width = `${w}px`;
         winEl.style.height = `${h}px`;
+        winEl.style.setProperty('--win-x', `${x}px`);
+        winEl.style.setProperty('--win-y', `${y}px`);
       };
 
       const onUp = () => {
@@ -354,6 +434,8 @@ export function createWindowCompositor(
       win.y = Math.max(0, Math.min(height - 84, origY + dy));
       winEl.style.left = `${win.x}px`;
       winEl.style.top = `${win.y}px`;
+      winEl.style.setProperty('--win-x', `${win.x}px`);
+      winEl.style.setProperty('--win-y', `${win.y}px`);
 
       if (localPtr.y <= 8) snapZone = 'maximize';
       else if (localPtr.x <= 10) snapZone = 'left';
@@ -400,13 +482,134 @@ export function createWindowCompositor(
   windowsLayerEl.addEventListener('dblclick', (e) => {
     const target = e.target as HTMLElement;
     const dragBar = target.closest<HTMLElement>('[data-win-drag]');
-    if (!dragBar || target.closest('.is-game-fullscreen, .w11-win-controls, [data-no-drag], input, button'))
+    if (!dragBar || target.closest('.w11-win-controls, [data-no-drag], input, button'))
       return;
-    store.toggleMaximizeWindow(Number(dragBar.dataset.winDrag), getViewport());
+    const wid = Number(dragBar.dataset.winDrag);
+    const fsCtrl = fullscreenControls.get(wid);
+    if (fsCtrl?.isFullscreen()) {
+      fsCtrl.setFullscreen(false);
+      return;
+    }
+    store.toggleMaximizeWindow(wid, getViewport());
+  });
+
+  // --- Native Win11 Snap Layouts Hover Flyout on Maximize Button ---
+  const snapFlyout = document.createElement('div');
+  snapFlyout.className = 'w11-snap-flyout';
+  snapFlyout.hidden = true;
+  snapFlyout.innerHTML = `
+    <div class="w11-snap-grid">
+      <div class="w11-snap-layout is-two">
+        <button type="button" class="w11-snap-cell" data-snap-rect="0,0,0.5,1" title="左半屏"></button>
+        <button type="button" class="w11-snap-cell" data-snap-rect="0.5,0,0.5,1" title="右半屏"></button>
+      </div>
+      <div class="w11-snap-layout is-wide-left">
+        <button type="button" class="w11-snap-cell" data-snap-rect="0,0,0.65,1" title="左侧主屏 (65%)"></button>
+        <button type="button" class="w11-snap-cell" data-snap-rect="0.65,0,0.35,1" title="右侧副屏 (35%)"></button>
+      </div>
+      <div class="w11-snap-layout is-three-stack">
+        <button type="button" class="w11-snap-cell is-tall" data-snap-rect="0,0,0.5,1" title="左半屏"></button>
+        <button type="button" class="w11-snap-cell" data-snap-rect="0.5,0,0.5,0.5" title="右上四分之一"></button>
+        <button type="button" class="w11-snap-cell" data-snap-rect="0.5,0.5,0.5,0.5" title="右下四分之一"></button>
+      </div>
+      <div class="w11-snap-layout is-quad">
+        <button type="button" class="w11-snap-cell" data-snap-rect="0,0,0.5,0.5" title="左上"></button>
+        <button type="button" class="w11-snap-cell" data-snap-rect="0.5,0,0.5,0.5" title="右上"></button>
+        <button type="button" class="w11-snap-cell" data-snap-rect="0,0.5,0.5,0.5" title="左下"></button>
+        <button type="button" class="w11-snap-cell" data-snap-rect="0.5,0.5,0.5,0.5" title="右下"></button>
+      </div>
+    </div>
+  `;
+  root.appendChild(snapFlyout);
+
+  let snapTargetWid: number | null = null;
+  let snapShowTimer = 0;
+  let snapHideTimer = 0;
+
+  function hideSnapFlyout() {
+    window.clearTimeout(snapShowTimer);
+    window.clearTimeout(snapHideTimer);
+    snapTargetWid = null;
+    snapFlyout.classList.remove('is-open');
+    snapFlyout.hidden = true;
+  }
+
+  function scheduleHideSnapFlyout() {
+    window.clearTimeout(snapShowTimer);
+    window.clearTimeout(snapHideTimer);
+    snapHideTimer = window.setTimeout(hideSnapFlyout, 220);
+  }
+
+  function showSnapFlyout(wid: number, btn: HTMLElement) {
+    window.clearTimeout(snapHideTimer);
+    snapTargetWid = wid;
+    snapFlyout.hidden = false;
+    const { rect: shellRect, scaleX, scaleY } = getShellMetrics();
+    const btnRect = btn.getBoundingClientRect();
+    const flyW = snapFlyout.offsetWidth || 228;
+    const vw = getViewport().width;
+    const rightEdge = (btnRect.right - shellRect.left) / scaleX;
+    const bottomEdge = (btnRect.bottom - shellRect.top) / scaleY;
+    snapFlyout.style.left = `${Math.max(8, Math.min(vw - flyW - 8, rightEdge - flyW + 18))}px`;
+    snapFlyout.style.top = `${bottomEdge + 6}px`;
+    requestAnimationFrame(() => snapFlyout.classList.add('is-open'));
+  }
+
+  windowsLayerEl.addEventListener('pointerover', (e) => {
+    const maxBtn = (e.target as HTMLElement).closest<HTMLElement>('[data-win-max]');
+    if (!maxBtn) return;
+    const wid = Number(maxBtn.dataset.winMax);
+    const win = store.state.windows.find((w) => w.wid === wid);
+    if (!win || !win.resizable || !win.maximizable) return;
+    window.clearTimeout(snapHideTimer);
+    window.clearTimeout(snapShowTimer);
+    snapShowTimer = window.setTimeout(() => showSnapFlyout(wid, maxBtn), 260);
+  });
+
+  windowsLayerEl.addEventListener('pointerout', (e) => {
+    const maxBtn = (e.target as HTMLElement).closest<HTMLElement>('[data-win-max]');
+    if (!maxBtn) return;
+    scheduleHideSnapFlyout();
+  });
+
+  snapFlyout.addEventListener('pointerenter', () => window.clearTimeout(snapHideTimer));
+  snapFlyout.addEventListener('pointerleave', scheduleHideSnapFlyout);
+
+  snapFlyout.addEventListener('click', (e) => {
+    const cell = (e.target as HTMLElement).closest<HTMLElement>('[data-snap-rect]');
+    if (!cell || snapTargetWid === null) return;
+    const win = store.state.windows.find((w) => w.wid === snapTargetWid);
+    if (!win) {
+      hideSnapFlyout();
+      return;
+    }
+    const [rx, ry, rw, rh] = (cell.dataset.snapRect ?? '0,0,0.5,1').split(',').map(Number);
+    const { width: vw, height } = getViewport();
+    const vh = Math.max(280, height - 48);
+    if (!win.maximized) {
+      win.restoreBounds = { x: win.x, y: win.y, width: win.width, height: win.height };
+    }
+    win.maximized = false;
+    win.minimized = false;
+    win.x = Math.round(vw * rx);
+    win.y = Math.round(vh * ry);
+    win.width = Math.round(vw * rw);
+    win.height = Math.round(vh * rh);
+    hideSnapFlyout();
+    store.focusWindow(win.wid);
+    store.notify();
   });
 
   windowsLayerEl.addEventListener('click', (e) => {
+    hideSnapFlyout();
     const target = e.target as HTMLElement;
+    const fsBtn = target.closest<HTMLElement>('[data-win-fs]');
+    if (fsBtn) {
+      const wid = Number(fsBtn.dataset.winFs);
+      const ctrl = fullscreenControls.get(wid);
+      if (ctrl) ctrl.setFullscreen(!ctrl.isFullscreen());
+      return;
+    }
     const minBtn = target.closest<HTMLElement>('[data-win-min]');
     if (minBtn) {
       store.minimizeWindow(Number(minBtn.dataset.winMin));
@@ -423,6 +626,33 @@ export function createWindowCompositor(
       return;
     }
   });
+
+  windowsLayerEl.addEventListener('w11-window-fullscreen', (e) => {
+    const target = e.target as HTMLElement | null;
+    const winEl = target?.closest<HTMLElement>('.w11-window');
+    if (!winEl) return;
+    const wid = Number(winEl.dataset.wid);
+    const ctrl = fullscreenControls.get(wid);
+    if (!ctrl) return;
+    const detail = (e as CustomEvent).detail;
+    ctrl.setFullscreen(detail === 'toggle' ? !ctrl.isFullscreen() : detail === true);
+  });
+
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.repeat || e.key !== 'Enter' || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const activeWid = store.state.activeWid;
+      if (activeWid === null) return;
+      const ctrl = fullscreenControls.get(activeWid);
+      if (!ctrl) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      ctrl.setFullscreen(!ctrl.isFullscreen());
+    },
+    true,
+  );
 
   // --- Taskbar & Flyout Events ---
   return { renderWindows };
